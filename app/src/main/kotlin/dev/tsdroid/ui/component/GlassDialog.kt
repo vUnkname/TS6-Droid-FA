@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.tsdroid.ui.theme.Glisse
 import kotlin.math.roundToInt
 
 /**
@@ -110,12 +112,12 @@ fun GlassDialog(
     title: String,
     modifier: Modifier = Modifier,
     wallpaper: ImageBitmap? = null,
-    shape: Shape = RoundedCornerShape(28.dp),
+    shape: Shape = RoundedCornerShape(30.dp),
     zIndex: Float = 4f,
     /** Shown between the title and the buttons: a list, a tree, text fields — anything. */
     body: (@Composable ColumnScope.() -> Unit)? = null,
     dismissButton: (@Composable () -> Unit)? = null,
-    confirmButton: @Composable () -> Unit = {},
+    confirmButton: (@Composable () -> Unit)? = null,
 ) {
     val host = LocalGlassOverlayHost.current
     if (host == null) {
@@ -163,7 +165,7 @@ private fun GlassDialogPanel(
     zIndex: Float,
     body: (@Composable ColumnScope.() -> Unit)?,
     dismissButton: (@Composable () -> Unit)?,
-    confirmButton: @Composable () -> Unit,
+    confirmButton: (@Composable () -> Unit)?,
 ) {
     // Without this a dialog the user cannot dismiss with the back gesture is a trap.
     BackHandler(enabled = true) { onDismissRequest() }
@@ -172,7 +174,7 @@ private fun GlassDialogPanel(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.42f))
+                .background(Glisse.colors.scrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -182,30 +184,63 @@ private fun GlassDialogPanel(
         LiquidGlassPanel(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 24.dp)
-                .widthIn(max = 420.dp),
+                .padding(horizontal = 28.dp)
+                .widthIn(max = 400.dp),
             wallpaper = wallpaper,
             shape = shape,
-            elevation = 10.dp,
+            elevation = 24.dp,
             contentPadding = PaddingValues(0.dp),
         ) { contentColor ->
             CompositionLocalProvider(LocalContentColor provides contentColor) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Text(text = title, style = MaterialTheme.typography.headlineSmall)
+                Column(modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 18.dp)) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium)
                     body?.invoke(this)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        dismissButton?.invoke()
-                        confirmButton()
+                    // Glisse's alert actions: equal-width capsules along the bottom edge, the one to
+                    // press last at the end.
+                    if (dismissButton != null || confirmButton != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            if (dismissButton != null) {
+                                Box(modifier = Modifier.weight(1f)) { dismissButton() }
+                            }
+                            if (confirmButton != null) {
+                                Box(modifier = Modifier.weight(1f)) { confirmButton() }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/**
+ * A button for [GlassDialog]'s action row: fills its slot, `--lg-dialog-action` glass, or the accent
+ * when it is the [primary] answer, or red when it is [destructive].
+ */
+@Composable
+fun GlassDialogButton(
+    text: String,
+    onClick: () -> Unit,
+    primary: Boolean = false,
+    destructive: Boolean = false,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    GlassButton(
+        onClick = onClick,
+        text = text,
+        variant = if (primary) GlassButtonVariant.Filled else GlassButtonVariant.Glass,
+        destructive = destructive,
+        enabled = enabled,
+        loading = loading,
+        size = GlassControlSize.Large,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**
@@ -260,7 +295,7 @@ private fun GlassBottomSheetPanel(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.42f))
+                .background(Glisse.colors.scrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -270,6 +305,11 @@ private fun GlassBottomSheetPanel(
         LiquidGlassPanel(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                // Glisse's sheet floats: inset from the sides and the bottom edge, rounded all round.
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(8.dp)
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .offset { IntOffset(0, dragOffset.roundToInt()) }
                 .draggable(
@@ -290,21 +330,17 @@ private fun GlassBottomSheetPanel(
                     },
                 ),
             wallpaper = wallpaper,
-            // Only the top corners are rounded: the panel meets the bottom edge of the screen.
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            elevation = 10.dp,
+            shape = RoundedCornerShape(34.dp),
+            elevation = 24.dp,
             contentPadding = PaddingValues(0.dp),
         ) { contentColor ->
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // The glass itself reaches the bottom edge; only its content has to
-                        // clear the gesture bar, otherwise the panel would float above it.
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp)
-                        .padding(top = 10.dp)
-                        .padding(bottom = 24.dp),
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 8.dp)
+                        .padding(bottom = 20.dp),
                 ) {
                     // Grabber: the drag affordance Material's sheet draws, so the sheet still
                     // reads as draggable now that it is our own panel.
@@ -312,9 +348,9 @@ private fun GlassBottomSheetPanel(
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .padding(bottom = 12.dp)
-                            .size(width = 32.dp, height = 4.dp)
+                            .size(width = 36.dp, height = 5.dp)
                             .clip(CircleShape)
-                            .background(LocalContentColor.current.copy(alpha = 0.28f)),
+                            .background(LocalContentColor.current.copy(alpha = 0.22f)),
                     )
                     body()
                 }
