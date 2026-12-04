@@ -2,10 +2,10 @@ package dev.tsdroid.service
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,19 +32,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -60,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
@@ -77,12 +73,19 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tsdroid.han.R
-import dev.tsdroid.ui.icon.AppIcons
+import dev.tsdroid.ui.component.GlassButton
+import dev.tsdroid.ui.component.GlassButtonVariant
+import dev.tsdroid.ui.component.GlassControlSize
+import dev.tsdroid.ui.component.GlassSegmentedControl
+import dev.tsdroid.ui.component.GlassTextField
+import dev.tsdroid.ui.icon.IconSize
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -147,8 +150,9 @@ internal data class FloatingOverlayState(
  *   around the shape instead of a soft shadow;
  * * no ripples either (`indication = null`): their bounds are the rectangular touch target, so every
  *   tap flashed a grey square. Pressed/selected states are explicit colours instead;
- * * surfaces are translucent app colours with a hairline border, which reads the same over a game, a
- *   video or a desktop;
+ * * surfaces are Glisse's translucent surface material with its lit rim and a hairline edge (the
+ *   glass without the blur: there is no wallpaper of the app's to frost here), which reads the same
+ *   over a game, a video or a desktop;
  * * the bubble carries the app's own pink ([AppPink], the launcher icon's background) while nobody is
  *   talking, at half opacity so it does not hide what is underneath;
  * * a push-to-talk hold paints the bubble's rim and a ring around it, and the ring follows the
@@ -277,11 +281,8 @@ private fun CollapsedBubble(
     val talking = state.talking
     // A hold with an unusable capture path is worse than a closed microphone: the user believes
     // they are being heard. The rings say so in the error colour instead.
-    val liveColor = if (state.micReady) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.error
-    }
+    val g = Glisse.colors
+    val liveColor = if (state.micReady) g.fill else g.destructive
     val speaking = state.localSpeaking || state.remoteSpeaking
     // Whisper owns the ring colour: either the incoming burst is a whisper, or the
     // local microphone is on a whisper target set and we are the ones transmitting.
@@ -423,42 +424,45 @@ private fun CollapsedBubble(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            modifier = Modifier.size(BubbleSize),
-            shape = CircleShape,
-            // The launcher icon's own pink, half transparent: the icon stays legible while a game or a
-            // desktop keeps showing through. A talking avatar simply covers it.
-            color = AppPink.copy(alpha = AppPinkAlpha),
-            border = BorderStroke(
-                width = when {
-                    talking -> 2.5.dp
-                    speaking -> 2.dp
-                    else -> 1.dp
-                },
-                color = when {
-                    whisperTint -> WhisperAmber
-                    talking -> liveColor
-                    speaking -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.outlineVariant
-                },
-            ),
+        // A disc of the launcher icon's own pink, half transparent: the icon stays legible while a
+        // game or a desktop keeps showing through, and the same lit rim as the app's field glass
+        // makes it read as a glass bead rather than a flat sticker. A talking avatar simply covers it.
+        Box(
+            modifier = Modifier
+                .size(BubbleSize)
+                .clip(CircleShape)
+                .background(AppPink.copy(alpha = AppPinkAlpha))
+                .glassRim(g.isDark)
+                .border(
+                    width = when {
+                        talking -> 2.5.dp
+                        speaking -> 2.dp
+                        else -> 0.75.dp
+                    },
+                    color = when {
+                        whisperTint -> WhisperAmber
+                        talking -> liveColor
+                        speaking -> g.fill
+                        else -> Color.White.copy(alpha = 0.35f)
+                    },
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (avatar != null) {
-                    Image(
-                        bitmap = avatar,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize().clip(CircleShape),
-                        contentScale = ContentScale.Crop,
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier.fillMaxSize(0.78f),
-                        contentScale = ContentScale.Fit,
-                    )
-                }
+            if (avatar != null) {
+                Image(
+                    bitmap = avatar,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier.fillMaxSize(0.78f),
+                    contentScale = ContentScale.Fit,
+                )
             }
         }
 
@@ -471,40 +475,38 @@ private fun CollapsedBubble(
                 color = liveColor,
             ) {
                 Icon(
-                    imageVector = if (state.micReady) AppIcons.MicOn else AppIcons.MicOff,
+                    imageVector = if (state.micReady) Solar.MicBold else Solar.MicOffBold,
                     contentDescription = stringResource(
                         if (state.micReady) R.string.floating_overlay_talking
                         else R.string.floating_overlay_mic_not_working,
                     ),
-                    tint = if (state.micReady) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onError
-                    },
-                    modifier = Modifier.size(12.dp),
+                    tint = Color.White,
+                    modifier = Modifier.size(IconSize.Small),
                 )
             }
             // Unread wins over "muted": the user can hear that they are muted, but not that someone
             // wrote to them.
             state.unread > 0 -> BubbleBadge(
                 modifier = Modifier.align(Alignment.BottomEnd),
-                color = MaterialTheme.colorScheme.primary,
+                color = g.fill,
             ) {
                 Text(
                     text = if (state.unread > 99) "99+" else state.unread.toString(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
                 )
             }
             state.micMuted -> BubbleBadge(
                 modifier = Modifier.align(Alignment.BottomEnd),
-                color = MaterialTheme.colorScheme.error,
+                color = g.destructive,
             ) {
                 Icon(
-                    imageVector = AppIcons.MicOff,
+                    imageVector = Solar.MicOffBold,
                     contentDescription = stringResource(R.string.floating_overlay_muted),
-                    tint = MaterialTheme.colorScheme.onError,
-                    modifier = Modifier.size(12.dp),
+                    tint = Color.White,
+                    modifier = Modifier.size(IconSize.Small),
                 )
             }
         }
@@ -579,14 +581,16 @@ private fun BubbleBadge(
     color: Color,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = modifier.size(20.dp),
-        shape = CircleShape,
-        color = color,
-        border = BorderStroke(1.5.dp, overlaySurface()),
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
-    }
+    // Sized to hold an IconSize.Small glyph; the ring in the panel's glass colour cuts it out of
+    // the bubble's rim.
+    Box(
+        modifier = modifier
+            .size(BadgeSize)
+            .clip(CircleShape)
+            .background(color)
+            .border(1.5.dp, overlaySurface(), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 // ── Expanded ─────────────────────────────────────────────────────────────────────
@@ -608,78 +612,82 @@ private fun ExpandedPanel(
     onKeyboardRequest: (Boolean) -> Unit,
     onDisconnect: () -> Unit,
 ) {
-    Surface(
+    val g = Glisse.colors
+    // A Glisse card without the blur (an overlay window has no wallpaper of the app's to frost):
+    // the translucent surface material, the lit rim and the hairline edge — no shadow, see above.
+    Box(
         modifier = Modifier
             .width(PanelWidth)
-            .heightIn(max = PanelMaxHeight),
-        shape = RoundedCornerShape(20.dp),
-        color = overlaySurface(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            .heightIn(max = PanelMaxHeight)
+            .clip(PanelShape)
+            .background(overlaySurface())
+            .glassRim(g.isDark)
+            .border(0.75.dp, g.edge, PanelShape),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            PanelHeader(
-                state = state,
-                onToggleExpand = onToggleExpand,
-                onDrag = onDrag,
-                onDragEnd = onDragEnd,
-                onOpenApp = onOpenApp,
-            )
-
-            if (state.reconnecting || state.micUnavailable) {
-                WarningStrip(
-                    text = if (state.reconnecting) {
-                        stringResource(R.string.reconnect_in_progress, maxOf(state.reconnectAttempt, 1))
-                    } else {
-                        stringResource(R.string.mic_unavailable_short)
-                    },
+        CompositionLocalProvider(LocalContentColor provides g.foreground) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                PanelHeader(
+                    state = state,
+                    onToggleExpand = onToggleExpand,
+                    onDrag = onDrag,
+                    onDragEnd = onDragEnd,
+                    onOpenApp = onOpenApp,
                 )
-            }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                SegmentChip(
-                    text = stringResource(R.string.floating_overlay_members, state.members.size),
-                    selected = view == OverlayView.Members,
-                    onClick = { onViewChange(OverlayView.Members) },
-                    modifier = Modifier.weight(1f),
-                )
-                SegmentChip(
-                    text = stringResource(R.string.floating_overlay_channels),
-                    selected = view == OverlayView.Channels,
-                    onClick = { onViewChange(OverlayView.Channels) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Box(modifier = Modifier.weight(1f, fill = false)) {
-                when (view) {
-                    OverlayView.Members -> MembersList(state.members)
-                    OverlayView.Channels -> ChannelsList(
-                        channels = state.channels,
-                        currentChannelId = state.currentChannelId,
-                        onMoveToChannel = onMoveToChannel,
-                        onKeyboardRequest = onKeyboardRequest,
+                if (state.reconnecting || state.micUnavailable) {
+                    WarningStrip(
+                        text = if (state.reconnecting) {
+                            stringResource(R.string.reconnect_in_progress, maxOf(state.reconnectAttempt, 1))
+                        } else {
+                            stringResource(R.string.mic_unavailable_short)
+                        },
+                        color = if (state.reconnecting) g.warning else g.destructive,
                     )
                 }
+
+                GlassSegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.floating_overlay_members, state.members.size),
+                        stringResource(R.string.floating_overlay_channels),
+                    ),
+                    selectedIndex = if (view == OverlayView.Members) 0 else 1,
+                    onSelect = { index ->
+                        onViewChange(if (index == 0) OverlayView.Members else OverlayView.Channels)
+                    },
+                    size = GlassControlSize.Small,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    when (view) {
+                        OverlayView.Members -> MembersList(state.members)
+                        OverlayView.Channels -> ChannelsList(
+                            channels = state.channels,
+                            currentChannelId = state.currentChannelId,
+                            onMoveToChannel = onMoveToChannel,
+                            onKeyboardRequest = onKeyboardRequest,
+                        )
+                    }
+                }
+
+                // Hairline between the lists and the actions, inset like the app's row separators.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .height(0.75.dp)
+                        .background(g.separator),
+                )
+
+                ActionBar(
+                    state = state,
+                    onToggleMic = onToggleMic,
+                    onToggleOutput = onToggleOutput,
+                    onWhisperTalkStart = onWhisperTalkStart,
+                    onWhisperTalkStop = onWhisperTalkStop,
+                    onDisconnect = onDisconnect,
+                )
             }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                thickness = 1.dp,
-            )
-
-            ActionBar(
-                state = state,
-                onToggleMic = onToggleMic,
-                onToggleOutput = onToggleOutput,
-                onWhisperTalkStart = onWhisperTalkStart,
-                onWhisperTalkStop = onWhisperTalkStop,
-                onDisconnect = onDisconnect,
-            )
         }
     }
 }
@@ -692,6 +700,7 @@ private fun PanelHeader(
     onDragEnd: () -> Unit,
     onOpenApp: () -> Unit,
 ) {
+    val g = Glisse.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -705,145 +714,101 @@ private fun PanelHeader(
                     onDrag(amount.x, amount.y)
                 }
             }
-            .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatusDot(connected = state.connected)
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = state.serverName ?: stringResource(R.string.floating_overlay_offline),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = state.channelName ?: stringResource(R.string.floating_overlay_no_channel),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                color = g.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        HeaderIconButton(
-            icon = AppIcons.Home,
-            contentDescription = stringResource(R.string.floating_overlay_open_app),
+        Spacer(Modifier.width(6.dp))
+        GlassButton(
             onClick = onOpenApp,
+            icon = Solar.Home,
+            contentDescription = stringResource(R.string.floating_overlay_open_app),
+            size = GlassControlSize.Small,
         )
-        Spacer(Modifier.width(4.dp))
-        HeaderIconButton(
-            icon = Icons.Default.KeyboardArrowDown,
-            contentDescription = stringResource(R.string.floating_overlay_collapse),
+        Spacer(Modifier.width(6.dp))
+        GlassButton(
             onClick = onToggleExpand,
-            iconSize = 20.dp,
+            icon = Solar.ChevronDown,
+            contentDescription = stringResource(R.string.floating_overlay_collapse),
+            size = GlassControlSize.Small,
         )
     }
 }
 
-/** A 32dp icon button with a press colour instead of a ripple (see the note on [FloatingOverlay]). */
-@Composable
-private fun HeaderIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    iconSize: androidx.compose.ui.unit.Dp = 18.dp,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(
-                if (pressed) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f) else Color.Transparent,
-            )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(iconSize),
-        )
-    }
-}
-
+/** Connected is the system green, anything else the destructive red — the palette's two signals. */
 @Composable
 private fun StatusDot(connected: Boolean) {
+    val g = Glisse.colors
     Box(
         modifier = Modifier
             .size(8.dp)
             .background(
-                color = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                color = if (connected) g.on else g.destructive,
                 shape = CircleShape,
             ),
     )
 }
 
 @Composable
-private fun WarningStrip(text: String) {
+private fun WarningStrip(text: String, color: Color) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .background(color.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Default.Warning,
+            imageVector = Solar.Warning,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.size(14.dp),
+            tint = color,
+            modifier = Modifier.size(IconSize.Small),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
+            style = MaterialTheme.typography.labelMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
+/**
+ * A list row that answers a press with Glisse's hover tint instead of a ripple (a ripple's bounds are
+ * the rectangular touch target, which flashes a grey square in an overlay window).
+ */
 @Composable
-private fun SegmentChip(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun Modifier.overlayRowPress(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    Surface(
-        modifier = modifier
-            .clip(CircleShape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        shape = CircleShape,
-        color = when {
-            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-            pressed -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-            else -> Color.Transparent
-        },
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
+    return this
+        .padding(horizontal = 6.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(if (pressed && enabled) Glisse.colors.hover else Color.Transparent)
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            enabled = enabled,
+            onClick = onClick,
         )
-    }
 }
 
 @Composable
@@ -852,25 +817,28 @@ private fun MembersList(members: List<FloatingOverlayMember>) {
         EmptyHint(stringResource(R.string.floating_overlay_alone))
         return
     }
+    val g = Glisse.colors
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = ListMaxHeight)
-            .padding(vertical = 2.dp),
+            .padding(vertical = 4.dp),
     ) {
         items(members, key = { it.id }) { member ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .defaultMinSize(minHeight = 40.dp)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // A speaking member's avatar sits in an accent ring, as in the app's member list.
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(28.dp)
                         .then(
                             if (member.speaking) {
-                                Modifier.background(MaterialTheme.colorScheme.primary, CircleShape)
+                                Modifier.border(2.dp, g.fill, CircleShape)
                             } else {
                                 Modifier
                             },
@@ -882,47 +850,53 @@ private fun MembersList(members: List<FloatingOverlayMember>) {
                             bitmap = member.avatar,
                             contentDescription = null,
                             modifier = Modifier
-                                .size(if (member.speaking) 19.dp else 24.dp)
+                                .size(if (member.speaking) 22.dp else 28.dp)
                                 .clip(CircleShape),
                             contentScale = ContentScale.Crop,
                         )
                     } else {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(if (member.speaking) 22.dp else 28.dp)
+                                .clip(CircleShape)
+                                .background(g.field),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Solar.User,
+                                contentDescription = null,
+                                tint = g.muted,
+                                modifier = Modifier.size(IconSize.Small),
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
                 Text(
                     text = member.nickname,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (member.speaking) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (member.speaking) g.fill else g.foreground,
+                    fontWeight = if (member.speaking) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 if (member.micMuted) {
+                    Spacer(Modifier.width(6.dp))
                     Icon(
-                        imageVector = AppIcons.MicOff,
+                        imageVector = Solar.MicOff,
                         contentDescription = stringResource(R.string.floating_overlay_muted),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(13.dp),
+                        tint = g.destructive,
+                        modifier = Modifier.size(IconSize.Small),
                     )
                 }
                 if (member.outputMuted) {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(6.dp))
                     Icon(
-                        imageVector = AppIcons.SpeakerOff,
+                        imageVector = Solar.SpeakerOff,
                         contentDescription = stringResource(R.string.floating_overlay_deafened),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(13.dp),
+                        tint = g.destructive,
+                        modifier = Modifier.size(IconSize.Small),
                     )
                 }
             }
@@ -941,6 +915,7 @@ private fun ChannelsList(
         EmptyHint(stringResource(R.string.floating_overlay_no_channels))
         return
     }
+    val g = Glisse.colors
     // The channel waiting for its password. An inline field instead of a dialog:
     // this panel lives in a WRAP_CONTENT overlay window, where a full-screen
     // dialog would be clipped to the window.
@@ -967,49 +942,56 @@ private fun ChannelsList(
     }
 
     passwordChannel?.let { channel ->
+        val join = {
+            onMoveToChannel(channel.id, password)
+            passwordChannel = null
+            password = ""
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Text(
                 text = stringResource(R.string.channel_password_title, channel.name),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp),
             )
-            Spacer(Modifier.height(4.dp))
-            OutlinedTextField(
+            Spacer(Modifier.height(8.dp))
+            GlassTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text(stringResource(R.string.channel_password_label)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                textStyle = MaterialTheme.typography.bodySmall,
+                label = stringResource(R.string.channel_password_label),
+                password = true,
+                size = GlassControlSize.Medium,
+                imeAction = ImeAction.Done,
+                keyboardActions = KeyboardActions(onDone = { if (password.isNotEmpty()) join() }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(passwordFocus),
             )
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = {
-                    passwordChannel = null
-                    password = ""
-                }) {
-                    Text(stringResource(R.string.cancel))
-                }
-                TextButton(
+                GlassButton(
                     onClick = {
-                        onMoveToChannel(channel.id, password)
                         passwordChannel = null
                         password = ""
                     },
+                    text = stringResource(R.string.cancel),
+                    modifier = Modifier.weight(1f),
+                )
+                GlassButton(
+                    onClick = join,
+                    text = stringResource(R.string.channel_join),
+                    variant = GlassButtonVariant.Filled,
                     enabled = password.isNotEmpty(),
-                ) {
-                    Text(stringResource(R.string.channel_join))
-                }
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
         return
@@ -1019,14 +1001,14 @@ private fun ChannelsList(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = ListMaxHeight)
-            .padding(vertical = 2.dp),
+            .padding(vertical = 4.dp),
     ) {
         items(channels, key = { it.id }) { channel ->
             val current = channel.id == currentChannelId
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !current) {
+                    .overlayRowPress(enabled = !current) {
                         if (channel.hasPassword) {
                             passwordChannel = channel
                             password = ""
@@ -1034,47 +1016,42 @@ private fun ChannelsList(
                             onMoveToChannel(channel.id, null)
                         }
                     }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .defaultMinSize(minHeight = 40.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = AppIcons.Channel,
+                    imageVector = Solar.Channel,
                     contentDescription = null,
-                    tint = if (current) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(15.dp),
+                    tint = if (current) g.fill else g.muted,
+                    modifier = Modifier.size(IconSize.Small),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
                 Text(
                     text = channel.name,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (current) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (current) g.fill else g.foreground,
+                    fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 if (channel.hasPassword) {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(6.dp))
                     Icon(
-                        imageVector = AppIcons.Lock,
+                        imageVector = Solar.Lock,
                         contentDescription = stringResource(R.string.channel_password_required),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(13.dp),
+                        tint = g.muted,
+                        modifier = Modifier.size(IconSize.Small),
                     )
                 }
                 if (current) {
+                    Spacer(Modifier.width(6.dp))
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Solar.Check,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(15.dp),
+                        tint = g.fill,
+                        modifier = Modifier.size(IconSize.Small),
                     )
                 }
             }
@@ -1086,11 +1063,11 @@ private fun ChannelsList(
 private fun EmptyHint(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
+        color = Glisse.colors.muted,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
     )
 }
 
@@ -1109,49 +1086,58 @@ private fun ActionBar(
     onWhisperTalkStop: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
+    val g = Glisse.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionButton(
-            icon = if (state.micMuted) AppIcons.MicOff else AppIcons.MicOn,
+        // A muted microphone or speaker turns its glyph red on the glass; leaving the server is the
+        // one destructive action and wears the red fill.
+        GlassButton(
+            onClick = onToggleMic,
+            icon = if (state.micMuted) Solar.MicOff else Solar.Mic,
             contentDescription = stringResource(
                 if (state.micMuted) R.string.notif_unmute else R.string.notif_mute,
             ),
-            active = state.micMuted,
-            onClick = onToggleMic,
+            size = GlassControlSize.Large,
+            tint = if (state.micMuted) g.destructive else null,
         )
         // Hold-to-whisper: the same gesture as the bubble's push-to-talk, but the
         // voice only reaches the whisper list. It stays usable while the normal
         // microphone is muted, because the hold opens the microphone itself.
         HoldActionButton(
-            icon = AppIcons.Whisper,
+            icon = Solar.Whisper,
             contentDescription = stringResource(R.string.whisper_hold_mic),
             holds = state.localWhisperActive,
             onHold = onWhisperTalkStart,
             onRelease = onWhisperTalkStop,
         )
-        ActionButton(
-            icon = if (state.outputMuted) AppIcons.SpeakerOff else AppIcons.SpeakerOn,
+        GlassButton(
+            onClick = onToggleOutput,
+            icon = if (state.outputMuted) Solar.SpeakerOff else Solar.Speaker,
             contentDescription = stringResource(
                 if (state.outputMuted) R.string.notif_unmute else R.string.notif_mute,
             ),
-            active = state.outputMuted,
-            onClick = onToggleOutput,
+            size = GlassControlSize.Large,
+            tint = if (state.outputMuted) g.destructive else null,
         )
-        ActionButton(
-            icon = AppIcons.Exit,
-            contentDescription = stringResource(R.string.disconnect),
-            active = true,
+        GlassButton(
             onClick = onDisconnect,
+            icon = Solar.Exit,
+            contentDescription = stringResource(R.string.disconnect),
+            size = GlassControlSize.Large,
+            destructive = true,
         )
     }
 }
 
-/** A 42dp button that is held rather than tapped; used for hold-to-whisper. */
+/**
+ * A round glass button that is held rather than tapped; used for hold-to-whisper. Same size and
+ * material as the [GlassButton]s beside it, amber while the whisper is open.
+ */
 @Composable
 private fun HoldActionButton(
     icon: ImageVector,
@@ -1160,16 +1146,25 @@ private fun HoldActionButton(
     onHold: () -> Unit,
     onRelease: () -> Unit,
 ) {
+    val g = Glisse.colors
     var pressed by remember { mutableStateOf(false) }
     val active = holds || pressed
     // The gesture handler is created once; read the newest callbacks through
     // these references so a recomposition with new lambdas still takes effect.
     val latestHold by rememberUpdatedState(onHold)
     val latestRelease by rememberUpdatedState(onRelease)
-    Surface(
+    Box(
         modifier = Modifier
-            .size(42.dp)
+            .size(GlassControlSize.Large.height)
             .clip(CircleShape)
+            .background(
+                when {
+                    active -> WhisperAmber.copy(alpha = if (pressed) 0.34f else 0.22f)
+                    else -> g.field
+                },
+            )
+            .glassRim(g.isDark)
+            .border(0.75.dp, if (active) WhisperAmber.copy(alpha = 0.5f) else g.fieldOutline, CircleShape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -1181,59 +1176,23 @@ private fun HoldActionButton(
                     },
                 )
             },
-        shape = CircleShape,
-        color = if (active) {
-            Color(0xFFFFB300).copy(alpha = if (pressed) 0.34f else 0.22f)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (active) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    Surface(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        shape = CircleShape,
-        color = when {
-            active -> MaterialTheme.colorScheme.error.copy(alpha = if (pressed) 0.34f else 0.22f)
-            pressed -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
-            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        },
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (active) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (active) WhisperAmber else g.foreground,
+            modifier = Modifier.size(IconSize.Medium),
+        )
     }
 }
 
 // ── Shared ───────────────────────────────────────────────────────────────────────
 
 private val BubbleSize = 46.dp
+
+/** The badge on the bubble's rim: just large enough for an [IconSize.Small] glyph. */
+private val BadgeSize = 24.dp
 
 /** The bubble's touch/total box: the circle plus room for the badge on its rim. */
 private val BubbleTouchSize = 56.dp
@@ -1258,7 +1217,7 @@ private const val LIVE_PULSE_ALPHA = 0.18f
  */
 private val HoldDragEscape = 24.dp
 
-private val PanelWidth = 264.dp
+private val PanelWidth = 272.dp
 private val PanelMaxHeight = 360.dp
 private val ListMaxHeight = 200.dp
 
@@ -1286,9 +1245,29 @@ private const val AppPinkAlpha = 0.5f
  */
 private val WhisperAmber = Color(0xFFFFB300)
 
+/** The panel's corner radius: a Glisse card. */
+private val PanelShape = RoundedCornerShape(24.dp)
+
 /**
- * The overlay's surface colour: a translucent version of the app's own surface, so the window follows
- * the system theme while still letting a game or a desktop show through at its edges.
+ * The overlay's surface colour: Glisse's `--lg-surface`, the translucent material its menus and
+ * alerts are made of. An overlay window has no wallpaper of the app's behind it to frost, so this is
+ * the glass without the blur — it follows the system theme and lets a game or a desktop show through.
  */
 @Composable
-private fun overlaySurface(): Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+private fun overlaySurface(): Color = Glisse.colors.surface
+
+/**
+ * Glisse's light rim on field glass, lit along the top and bottom edges (see GlisseControls'
+ * `fieldGlass`); drawn over a translucent fill so it reads as one piece of glass.
+ */
+private fun Modifier.glassRim(isDark: Boolean): Modifier {
+    val rim = if (isDark) 0.10f else 0.45f
+    return background(
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = rim),
+            0.18f to Color.Transparent,
+            0.82f to Color.Transparent,
+            1f to Color.White.copy(alpha = rim * 0.5f),
+        ),
+    )
+}

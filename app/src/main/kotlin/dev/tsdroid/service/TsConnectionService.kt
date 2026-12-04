@@ -74,8 +74,6 @@ import dev.tslib.ConnectionState
 import dev.tslib.Identity
 import dev.tslib.Channel
 import dev.tslib.User
-import dev.tsdroid.ui.component.AnimeWallpaperState
-import dev.tsdroid.ui.icon.AppIcons
 import dev.tsdroid.ui.theme.TsDroidTheme
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -1106,8 +1104,10 @@ class TsConnectionService : LifecycleService(), ViewModelStoreOwner, SavedStateR
                 // moving needle does not recompose the member list behind it.
                 val inputLevel = audioBridge.inputLevel.collectAsStateWithLifecycle()
 
-                // The app's own theme, so the window does not look like a different product.
-                TsDroidTheme(seedColor = AnimeWallpaperState.dominantColor.value) {
+                // The app's own theme — Glisse's Liquid Glass palette, light or dark with the
+                // system — so the window does not look like a different product. No wallpaper seed:
+                // the palette keeps one accent whatever is behind the glass.
+                TsDroidTheme {
                     CompositionLocalProvider(LocalContext provides strings) {
                         FloatingOverlay(
                             state = overlayState(
