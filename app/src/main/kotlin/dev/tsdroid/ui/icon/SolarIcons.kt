@@ -145,12 +145,11 @@ object Solar {
         )
     }
 
-    /** solar:check-read-linear */
+    /** solar:x-check-linear */
     val Check: ImageVector by lazy {
         icon(
             "Solar.Check",
-            p("M4 12.9L7.14286 16.5L15 7.5", stroke = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            p("M20 7.5625L11.4283 16.5625L11 16", stroke = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            p("M5 12.6L9.4 17L19 7", stroke = 1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 

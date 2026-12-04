@@ -6,6 +6,10 @@ import xml.etree.ElementTree as ET
 
 src, out = sys.argv[1], sys.argv[2]
 icons = json.load(open(src, encoding='utf8'))['icons']
+# Solar has no lone check mark (only the double "check-read"), and a single choice in a list needs
+# one: this is the first stroke of check-read, re-centred, in Solar's 1.5px round-capped style.
+icons['x-check-linear'] = {'body': '<g fill="none" stroke="currentColor" stroke-linecap="round" '
+                           'stroke-linejoin="round" stroke-width="1.5"><path d="M5 12.6L9.4 17L19 7"/></g>'}
 
 # Kotlin name -> solar icon name
 MAP = [
@@ -15,7 +19,7 @@ MAP = [
  ('Back','alt-arrow-left-linear'),('Forward','alt-arrow-right-linear'),('ChevronDown','alt-arrow-down-linear'),
  ('Close','close-circle-linear'),('CloseBold','close-circle-bold'),('X','close-linear'),
  ('Add','add-linear'),('More','menu-dots-bold'),('MoreVertical','menu-dots-vertical-linear'),
- ('Search','magnifier-linear'),('Check','check-read-linear'),('CheckCircle','check-circle-bold'),
+ ('Search','magnifier-linear'),('Check','x-check-linear'),('CheckCircle','check-circle-bold'),
  ('Edit','pen-linear'),('Rename','pen-new-square-linear'),('Trash','trash-bin-trash-linear'),
  ('Refresh','refresh-linear'),('Share','share-linear'),('Copy','copy-linear'),
  ('Download','download-minimalistic-linear'),('Upload','upload-minimalistic-linear'),
