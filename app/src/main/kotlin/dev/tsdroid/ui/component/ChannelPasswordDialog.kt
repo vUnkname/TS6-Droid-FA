@@ -2,11 +2,6 @@ package dev.tsdroid.ui.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,9 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.tsdroid.han.R
+import dev.tsdroid.ui.icon.Solar
 
 /**
  * Asks for the password of a protected channel.
@@ -42,33 +38,31 @@ fun ChannelPasswordDialog(
         title = stringResource(R.string.channel_password_title, channelName),
         wallpaper = wallpaper,
         body = {
-            OutlinedTextField(
+            // A channel password is a shared secret typed once: the field masks it, and the
+            // reveal toggle the glass field carries is there only for a mistyped attempt.
+            GlassTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text(stringResource(R.string.channel_password_label)) },
-                singleLine = true,
-                // A channel password is a shared secret typed once, not a field
-                // the user needs to proof-read on screen.
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.26f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.44f),
-                ),
+                label = stringResource(R.string.channel_password_label),
+                leadingIcon = Solar.Lock,
+                password = true,
+                imeAction = ImeAction.Done,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
+            GlassDialogButton(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+            )
         },
         confirmButton = {
-            TextButton(
+            GlassDialogButton(
+                text = stringResource(R.string.channel_join),
                 onClick = { onConfirm(password) },
+                primary = true,
                 enabled = password.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.channel_join))
-            }
+            )
         },
     )
 }
