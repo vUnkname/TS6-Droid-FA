@@ -1,30 +1,22 @@
 package dev.tsdroid.ui.component
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,15 +29,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.absoluteValue
 import dev.tsdroid.han.R
+import dev.tsdroid.ui.icon.IconSize
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 import dev.tslib.User
-import dev.tsdroid.ui.icon.AppIcons
-
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.IconButton
+import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -66,6 +58,8 @@ fun UserItem(
     isWhisperModeActive: Boolean = false,
     isSelf: Boolean = false,
 ) {
+    val g = Glisse.colors
+    val content = LocalContentColor.current
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -74,7 +68,8 @@ fun UserItem(
                     onClick = { onClick?.invoke() },
                     onLongClick = { onLongClick?.invoke() },
                 )
-                .padding(vertical = 3.dp, horizontal = 4.dp),
+                .heightIn(min = 44.dp)
+                .padding(start = 0.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AvatarWithRing(
@@ -90,93 +85,88 @@ fun UserItem(
                 isOutputMuted = user.isOutputMuted,
             )
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
 
             Text(
                 text = user.nickname,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (user.isTalking) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                color = when {
-                    user.isTalking -> MaterialTheme.colorScheme.primary
-                    user.isAway -> MaterialTheme.colorScheme.onSurfaceVariant
-                    else -> MaterialTheme.colorScheme.onSurface
-                },
+                color = if (user.isAway) content.copy(alpha = 0.6f) else content,
             )
 
-            // Detail status icons on the right
+            // Detail status icons at the end of the row, all in the small icon size.
             if (user.isRecording) {
+                Spacer(Modifier.width(6.dp))
                 Icon(
-                    Icons.Default.RadioButtonChecked,
+                    Solar.Record,
                     contentDescription = stringResource(R.string.status_recording),
-                    modifier = Modifier.size(14.dp),
-                    tint = Color(0xFFF44336),
+                    modifier = Modifier.size(IconSize.Small),
+                    tint = g.destructive,
                 )
-                Spacer(Modifier.width(2.dp))
             }
             if (user.isAway) {
+                Spacer(Modifier.width(6.dp))
                 Icon(
-                    Icons.Default.NightsStay,
+                    Solar.MoonBold,
                     contentDescription = stringResource(R.string.status_away),
-                    modifier = Modifier.size(14.dp),
-                    tint = Color(0xFFFF9800),
+                    modifier = Modifier.size(IconSize.Small),
+                    tint = g.warning,
                 )
-                Spacer(Modifier.width(2.dp))
             }
-            
+
             // Inline whisper toggle. Whispering to yourself is meaningless, so
             // the own row never shows it.
             if (onToggleWhisper != null && !isSelf) {
-                IconButton(
+                GlassButton(
                     onClick = onToggleWhisper,
-                    modifier = Modifier.size(24.dp),
-                ) {
-                    Icon(
-                        AppIcons.Whisper,
-                        contentDescription = stringResource(
-                            if (isWhisperTarget) R.string.whisper_remove_target else R.string.whisper_add_target,
-                        ),
-                        modifier = Modifier.size(16.dp),
-                        tint = if (isWhisperTarget) Color(0xFF4CAF50)
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    )
-                }
+                    icon = if (isWhisperTarget) Solar.WhisperBold else Solar.Whisper,
+                    contentDescription = stringResource(
+                        if (isWhisperTarget) R.string.whisper_remove_target else R.string.whisper_add_target,
+                    ),
+                    variant = GlassButtonVariant.Plain,
+                    tint = if (isWhisperTarget) g.on else content.copy(alpha = 0.45f),
+                )
             }
 
             // Inline mute toggle button instead of long press menu
             if (onToggleMute != null && !isSelf) {
-                IconButton(
+                GlassButton(
                     onClick = onToggleMute,
-                    modifier = Modifier.size(24.dp)
-                ) {
-                    Icon(
-                        AppIcons.SpeakerOff,
-                        contentDescription = stringResource(if (isLocallyMuted) R.string.unmute_user else R.string.mute_user),
-                        modifier = Modifier.size(16.dp),
-                        tint = if (isLocallyMuted) Color(0xFFFF9800) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    )
-                }
-            } else if (isLocallyMuted) {
-                Icon(
-                    AppIcons.SpeakerOff,
-                    contentDescription = stringResource(R.string.user_muted),
-                    modifier = Modifier.size(14.dp),
-                    tint = Color(0xFFFF9800),
+                    icon = if (isLocallyMuted) Solar.SpeakerOffBold else Solar.SpeakerOff,
+                    contentDescription = stringResource(if (isLocallyMuted) R.string.unmute_user else R.string.mute_user),
+                    variant = GlassButtonVariant.Plain,
+                    tint = if (isLocallyMuted) g.warning else content.copy(alpha = 0.45f),
                 )
-                Spacer(Modifier.width(2.dp))
+            } else if (isLocallyMuted) {
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    Solar.SpeakerOffBold,
+                    contentDescription = stringResource(R.string.user_muted),
+                    modifier = Modifier.size(IconSize.Small),
+                    tint = g.warning,
+                )
+                Spacer(Modifier.width(10.dp))
             }
         }
     }
 }
 
-private val defaultAvatarColors = listOf(
-    Color(0xFF5C6BC0), // indigo
-    Color(0xFF26A69A), // teal
-    Color(0xFFEF5350), // red
-    Color(0xFFAB47BC), // purple
-    Color(0xFF42A5F5), // blue
-    Color(0xFFFF7043), // deep orange
-    Color(0xFF66BB6A), // green
-    Color(0xFFEC407A), // pink
+/**
+ * Letter-avatar backgrounds: Apple's system hues, one picked per nickname, so a member keeps the
+ * same colour on the row and in the member panel.
+ */
+internal val defaultAvatarColors = listOf(
+    BadgeColors.Indigo,
+    BadgeColors.Teal,
+    BadgeColors.Red,
+    BadgeColors.Purple,
+    BadgeColors.Blue,
+    BadgeColors.Orange,
+    BadgeColors.Green,
+    BadgeColors.Pink,
 )
 
 @Composable
@@ -189,24 +179,23 @@ private fun AvatarWithRing(
     isOutputMuted: Boolean = false,
     isWhisperTalking: Boolean = false,
 ) {
+    val g = Glisse.colors
     val ringActive = isTalking || isRecording
     // Amber marks a whisper talker, matching the floating bubble's ring, so a
     // private voice is never read as plain channel talk.
     val ringColor = when {
-        isRecording -> Color(0xFFF44336)
-        isTalking && isWhisperTalking -> Color(0xFFFFB300)
-        isTalking -> Color(0xFF2196F3)
+        isRecording -> g.destructive
+        isTalking && isWhisperTalking -> g.warning
+        isTalking -> g.on
         else -> Color.Transparent
     }
 
-    val ringModifier = if (ringActive) Modifier.border(
-        width = 2.dp,
-        color = ringColor,
-        shape = CircleShape,
-    ) else Modifier
-
+    // The ring sits just outside the picture with a hairline gap, the way iOS rings an avatar,
+    // instead of being painted over the face.
     Box(
-        modifier = Modifier.size(32.dp),
+        modifier = Modifier
+            .size(36.dp)
+            .then(if (ringActive) Modifier.border(2.dp, ringColor, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (avatar != null) {
@@ -214,9 +203,8 @@ private fun AvatarWithRing(
                 bitmap = avatar,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .then(ringModifier),
+                    .size(30.dp)
+                    .clip(CircleShape),
                 contentScale = ContentScale.Crop,
             )
         } else {
@@ -226,10 +214,9 @@ private fun AvatarWithRing(
             val letter = nickname.firstOrNull()?.uppercase() ?: "?"
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
-                    .background(bgColor)
-                    .then(ringModifier),
+                    .background(bgColor),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -241,31 +228,38 @@ private fun AvatarWithRing(
                 )
             }
         }
+        // Hardware state badges: a solid disc with a white glyph at the avatar's lower corners.
         if (isInputMuted) {
-            Icon(
-                AppIcons.MicOff,
-                contentDescription = null,
+            AvatarBadge(
+                icon = Solar.MicOffBold,
+                color = g.destructive,
                 modifier = Modifier
-                    .size(14.dp)
                     .align(Alignment.BottomEnd)
-                    .offset(x = 2.dp, y = 2.dp)
-                    .background(MaterialTheme.colorScheme.surface, CircleShape)
-                    .padding(1.dp),
-                tint = Color(0xFFF44336),
+                    .offset(x = 5.dp, y = 4.dp),
             )
         }
         if (isOutputMuted) {
-            Icon(
-                AppIcons.SpeakerOff,
-                contentDescription = null,
+            AvatarBadge(
+                icon = Solar.SpeakerOffBold,
+                color = g.warning,
                 modifier = Modifier
-                    .size(14.dp)
                     .align(Alignment.BottomStart)
-                    .offset(x = (-2).dp, y = 2.dp)
-                    .background(MaterialTheme.colorScheme.surface, CircleShape)
-                    .padding(1.dp),
-                tint = Color(0xFFFF9800),
+                    .offset(x = (-5).dp, y = 4.dp),
             )
         }
     }
+}
+
+/** An 18dp status disc on an avatar; the glyph is inset inside the small icon size. */
+@Composable
+private fun AvatarBadge(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, modifier: Modifier = Modifier) {
+    Icon(
+        icon,
+        contentDescription = null,
+        tint = Color.White,
+        modifier = modifier
+            .size(IconSize.Small)
+            .background(color, CircleShape)
+            .padding(3.dp),
+    )
 }

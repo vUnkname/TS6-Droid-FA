@@ -3,37 +3,55 @@ package dev.tsdroid.ui.component
 import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tsdroid.data.PrivateConversations
 import dev.tsdroid.han.R
+import dev.tsdroid.ui.icon.IconSize
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 import dev.tslib.Channel
 import dev.tslib.ChannelTree as JChannelTree
 import dev.tslib.User
-import dev.tsdroid.ui.icon.AppIcons
+
+// Row geometry of the tree: a 12dp gutter, 20dp per level, and the channel glyph's column (icon
+// plus gap). A member row is indented so its avatar starts where its channel's name starts.
+private val TreeGutter = 12.dp
+private val TreeIndent = 20.dp
+private val ChannelGlyphColumn = IconSize.Medium + 10.dp
+
+private fun channelStart(depth: Int): Dp = TreeGutter + TreeIndent * depth
+private fun userStart(depth: Int): Dp = channelStart((depth - 1).coerceAtLeast(0)) + ChannelGlyphColumn
 
 sealed class TreeItem {
     data class ChannelNode(val channel: Channel, val depth: Int) : TreeItem()
@@ -59,6 +77,8 @@ fun ChannelTree(
     userAvatars: Map<String, ImageBitmap> = emptyMap(),
     selfId: Int? = null,
     modifier: Modifier = Modifier,
+    /** Padding around the rows, so a host can let the list run under its own chrome. */
+    contentPadding: PaddingValues = PaddingValues(vertical = 6.dp),
 ) {
     // Filter nulls early — JNI arrays can contain null elements
     @Suppress("USELESS_CAST")
@@ -72,7 +92,7 @@ fun ChannelTree(
         safeUsers.groupingBy { it.channelId }.eachCount()
     }
 
-    LazyColumn(modifier = modifier) {
+    LazyColumn(modifier = modifier, contentPadding = contentPadding) {
         items(treeItems, key = { item ->
             when (item) {
                 is TreeItem.ChannelNode -> "ch_${item.channel.id}"
@@ -92,7 +112,7 @@ fun ChannelTree(
                 is TreeItem.UserNode -> UserItem(
                     user = item.user,
                     avatar = item.user.uid?.let { userAvatars[it] },
-                    modifier = Modifier.fillMaxWidth().padding(start = (item.depth * 24 + 32).dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = userStart(item.depth)),
                     onClick = onUserClick?.let { { it(item.user) } },
                     onLongClick = onUserLongPress?.let { { it(item.user) } },
                     onToggleMute = onUserLongClick?.let { { it(item.user) } },
@@ -120,16 +140,19 @@ private fun ChannelRow(
     icon: ImageBitmap? = null,
 ) {
     val spacer = remember(channel.name) { parseSpacer(channel.name) }
+    val content = LocalContentColor.current
+    val g = Glisse.colors
 
     if (spacer != null) {
         when (spacer.type) {
             SpacerType.REPEAT -> {
-                HorizontalDivider(
-                    modifier = Modifier.padding(
-                        start = (depth * 24).dp, top = 4.dp, bottom = 4.dp, end = 8.dp,
-                    ),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
+                // A drawn rule ("---"): the same hairline the glass lists use between rows.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = channelStart(depth), end = 14.dp, top = 10.dp, bottom = 10.dp)
+                        .height(0.75.dp)
+                        .background(content.copy(alpha = if (g.isDark) 0.14f else 0.12f)),
                 )
             }
             else -> {
@@ -143,21 +166,22 @@ private fun ChannelRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = (depth * 24).dp,
-                            top = if (hasText) 4.dp else 2.dp,
+                            start = channelStart(depth),
+                            top = if (hasText) 8.dp else 2.dp,
                             bottom = if (hasText) 4.dp else 2.dp,
-                            end = 8.dp,
+                            end = 14.dp,
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = spacer.displayText.ifEmpty { " " },
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = align,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = content.copy(alpha = 0.6f),
                     )
                 }
             }
@@ -170,11 +194,12 @@ private fun ChannelRow(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
+                .heightIn(min = 44.dp)
                 .padding(
-                    start = (depth * 24).dp,
-                    top = 6.dp,
-                    bottom = 6.dp,
-                    end = 8.dp,
+                    start = channelStart(depth),
+                    top = 8.dp,
+                    bottom = 8.dp,
+                    end = 14.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -182,48 +207,58 @@ private fun ChannelRow(
                 Image(
                     bitmap = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(IconSize.Medium),
                     contentScale = ContentScale.Fit,
                 )
             } else {
                 Icon(
-                    AppIcons.Channel,
+                    Solar.Channel,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = g.fill,
+                    modifier = Modifier.size(IconSize.Medium),
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = channel.name,
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             // Whole-channel whisper target: the same green the member rows use.
             if (isWhisperTarget) {
+                Spacer(Modifier.width(8.dp))
                 Icon(
-                    AppIcons.Whisper,
+                    Solar.WhisperBold,
                     contentDescription = stringResource(R.string.whisper_channel_target),
-                    modifier = Modifier.size(14.dp),
-                    tint = Color(0xFF4CAF50),
+                    modifier = Modifier.size(IconSize.Small),
+                    tint = g.on,
                 )
-                Spacer(Modifier.width(4.dp))
             }
             // A protected channel needs its password before the server accepts a
             // move, so the row says so before the tap.
             if (channel.hasPassword) {
+                Spacer(Modifier.width(8.dp))
                 Icon(
-                    AppIcons.Lock,
+                    Solar.Lock,
                     contentDescription = stringResource(R.string.channel_password_required),
-                    modifier = Modifier.size(13.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(IconSize.Small),
+                    tint = content.copy(alpha = 0.6f),
                 )
-                Spacer(Modifier.width(4.dp))
             }
             if (userCount > 0) {
+                Spacer(Modifier.width(8.dp))
+                // Occupancy as a small count capsule rather than a bracketed number.
                 Text(
-                    text = "($userCount)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = userCount.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = content.copy(alpha = 0.7f),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(content.copy(alpha = 0.08f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
         }
