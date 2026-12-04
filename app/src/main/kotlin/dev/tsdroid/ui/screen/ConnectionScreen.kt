@@ -51,7 +51,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -248,7 +252,21 @@ fun ConnectionScreen(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .weight(1f)
+                    // Content scrolling up under the title fades out instead of being cut off on a
+                    // hard line.
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black),
+                                startY = 0f,
+                                endY = 18.dp.toPx(),
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
                 // Keep the off-screen tab composed: its scroll position and expansion state would
                 // otherwise reset every time the user swipes away and back.
                 beyondViewportPageCount = 1,
@@ -701,20 +719,14 @@ private fun ConnectionSheet(
             )
         }
         // Outside the scrolling block, so the actions never scroll out of reach. Connect is the
-        // sheet's one filled action; saving is secondary glass.
-        Row(
+        // sheet's one filled action, on top; saving is secondary glass below it. Stacked rather
+        // than side by side: half a sheet's width cut "Add bookmark" off in every language.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            GlassButton(
-                onClick = onSaveBookmark,
-                text = stringResource(if (isEditing) R.string.save else R.string.add_bookmark),
-                icon = Solar.Star,
-                size = GlassControlSize.Large,
-                modifier = Modifier.weight(1f),
-            )
             GlassButton(
                 onClick = onConnect,
                 text = stringResource(if (isConnecting) R.string.connecting else R.string.connect),
@@ -722,7 +734,14 @@ private fun ConnectionSheet(
                 size = GlassControlSize.Large,
                 loading = isConnecting,
                 enabled = !isConnecting,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            GlassButton(
+                onClick = onSaveBookmark,
+                text = stringResource(if (isEditing) R.string.save else R.string.add_bookmark),
+                icon = Solar.Star,
+                size = GlassControlSize.Large,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
