@@ -3,8 +3,9 @@ package dev.tsdroid.ui.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,16 +74,25 @@ fun ChatView(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
         reverseLayout = true,
     ) {
-        items(displayMessages, key = { it.timestamp }) { message ->
+        itemsIndexed(displayMessages, key = { _, it -> it.timestamp }) { index, message ->
+            // Consecutive messages from one sender form a group, as in iMessage: the name is shown
+            // once, above the first bubble, and a little air separates one speaker from the next.
+            // The list is reversed, so the message before this one sits at index + 1.
+            val previous = displayMessages.getOrNull(index + 1)
+            val startsGroup = previous == null ||
+                previous.isMe != message.isMe ||
+                previous.sender != message.sender
             MessageBubble(
                 message = message,
                 showLinkThumbnails = showLinkThumbnails,
                 autoLoadImages = autoLoadImages,
                 onDownload = onDownload,
+                showSender = startsGroup,
+                modifier = Modifier.padding(top = if (startsGroup && previous != null) 8.dp else 0.dp),
             )
         }
     }

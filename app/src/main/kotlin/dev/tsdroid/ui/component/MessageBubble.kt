@@ -8,6 +8,7 @@ import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,16 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,9 +51,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import android.webkit.MimeTypeMap
 import androidx.compose.ui.unit.dp
 import dev.tsdroid.han.R
+import dev.tsdroid.ui.icon.IconSize
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 import coil.compose.AsyncImage
 import dev.tslib.BBCode
 import dev.tsdroid.viewmodel.ChatMessage
@@ -67,8 +68,9 @@ import java.util.Locale
 
 /**
  * Wallpaper currently painted behind the screen. Glass surfaces that live inside a container which
- * cannot forward it as a parameter — a chat bubble inside [ChatView] — read it from here, so they
- * still refract the real backdrop instead of falling back to the flat translucent placeholder.
+ * cannot forward it as a parameter read it from here, so they still refract the real backdrop
+ * instead of falling back to the flat translucent placeholder. (Chat bubbles no longer need it:
+ * they are field glass and accent fills laid on the chat panel's own pane.)
  * Null means "nothing to refract" (anime background off, or not decoded yet), which the glass
  * material already handles.
  *
@@ -119,6 +121,10 @@ private fun extractThumbnailUrl(url: String): String? {
     return null
 }
 
+/** Corner of a bubble; the corner on the sender's side at the bottom is tucked in like iMessage. */
+private val BubbleCorner = 20.dp
+private val BubbleTail = 6.dp
+
 @Composable
 fun MessageBubble(
     message: ChatMessage,
@@ -126,62 +132,71 @@ fun MessageBubble(
     autoLoadImages: Boolean = true,
     onDownload: ((FileAttachment) -> StateFlow<DownloadState>)? = null,
     modifier: Modifier = Modifier,
+    /** False for a follow-up from the same sender, whose name the bubble above already shows. */
+    showSender: Boolean = true,
 ) {
+    val g = Glisse.colors
     val isMe = message.isMe
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
-    val linkColor = MaterialTheme.colorScheme.primary
-    // Inline code used to paint an opaque `surfaceContainerHighest` chip; over glass that is a
-    // light slab behind text the glass has already coloured, so it becomes a neutral wash.
-    val codeBackground = LocalContentColor.current.copy(alpha = 0.14f)
+    // iOS-style bubbles: your own messages are accent-filled with white text, everyone else's are
+    // field glass on the chat panel in the panel's content colour.
+    val panelContent = LocalContentColor.current
+    val bubbleContent = if (isMe) Color.White else panelContent
+    val linkColor = if (isMe) Color.White else g.fill
+    val codeBackground = bubbleContent.copy(alpha = if (isMe) 0.22f else 0.12f)
     val parsed = remember(message.text, linkColor, codeBackground, showLinkThumbnails) {
         parseMessage(message.text, linkColor, codeBackground, showLinkThumbnails)
     }
-    val bubbleTint = if (isMe) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceVariant
+    val shape = if (isMe) {
+        RoundedCornerShape(
+            topStart = BubbleCorner, topEnd = BubbleCorner,
+            bottomEnd = BubbleTail, bottomStart = BubbleCorner,
+        )
+    } else {
+        RoundedCornerShape(
+            topStart = BubbleCorner, topEnd = BubbleCorner,
+            bottomEnd = BubbleCorner, bottomStart = BubbleTail,
+        )
+    }
 
-    // A chat bubble hugs its text and sits on its sender's side.
-    //
-    // It used to be `fillMaxWidth()` with a fixed 48dp indent on one side: a two-character message
-    // then printed a screen-wide band — the glass card *plus* the side tint inside it, the "two
-    // layers" — and the sender's own text still started at the left edge, so it read like the other
-    // party's message. Content that is genuinely wide (attachments, images) still fills the bubble.
-    Box(
+    // A chat bubble hugs its text and sits on its sender's side; only the width cap keeps a long
+    // message from spanning the panel. Wide content (attachments, images) grows to that cap.
+    Column(
         modifier = modifier.fillMaxWidth(),
-        contentAlignment = if (isMe) Alignment.CenterEnd else Alignment.CenterStart,
+        horizontalAlignment = if (isMe) Alignment.End else Alignment.Start,
     ) {
-        GlassCard(
-            modifier = Modifier.widthIn(max = BubbleMaxWidth),
-            // The wallpaper this screen is actually painting, published by the panel that hosts the
-            // chat: reading the decoded wallpaper directly would frost a bubble even while the anime
-            // background is switched off.
-            wallpaper = LocalGlassWallpaper.current,
-            shape = RoundedCornerShape(12.dp),
-            elevation = 3.dp,
-        ) {
-            Column(
+        if (!isMe && showSender) {
+            Text(
+                text = message.sender,
+                style = MaterialTheme.typography.labelMedium,
+                color = panelContent.copy(alpha = 0.6f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    // The side tint still carries the meaning ("mine" vs "theirs"), but as a thin
-                    // translucent wash over the glass instead of an opaque container fill.
-                    .background(bubbleTint.copy(alpha = 0.45f))
-                    .padding(8.dp),
-            ) {
-                if (!isMe) {
-                    Text(
-                        text = message.sender,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-
+                    .widthIn(max = BubbleMaxWidth)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 3.dp),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .widthIn(max = BubbleMaxWidth)
+                .clip(shape)
+                .then(
+                    if (isMe) Modifier.background(g.fill)
+                    else Modifier.background(g.field).border(0.75.dp, g.fieldOutline, shape)
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides bubbleContent) {
                 if (message.fileAttachment != null) {
-                    FileAttachmentCard(message.fileAttachment, onDownload, autoLoadImages)
+                    FileAttachmentCard(message.fileAttachment, onDownload, autoLoadImages, linkColor)
                 } else {
                     // Text content
                     if (parsed.text.isNotBlank()) {
                         Text(
                             text = parsed.text,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     }
 
@@ -192,8 +207,8 @@ fun MessageBubble(
                             contentDescription = null,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 4.dp)
-                                .clip(RoundedCornerShape(8.dp)),
+                                .padding(top = 6.dp)
+                                .clip(RoundedCornerShape(14.dp)),
                             contentScale = ContentScale.FillWidth,
                         )
                     }
@@ -211,31 +226,32 @@ fun MessageBubble(
                                     contentDescription = stringResource(R.string.image),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = 4.dp)
-                                        .clip(RoundedCornerShape(8.dp)),
+                                        .padding(top = 6.dp)
+                                        .clip(RoundedCornerShape(14.dp)),
                                     contentScale = ContentScale.FillWidth,
                                 )
                             }
                         } else {
                             Row(
                                 modifier = Modifier
-                                    .padding(top = 4.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .padding(top = 6.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(bubbleContent.copy(alpha = 0.1f))
                                     .clickable { loadInlineImages = true }
-                                    .padding(8.dp),
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    Icons.Default.Image,
+                                    Solar.Gallery,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp),
+                                    tint = linkColor,
+                                    modifier = Modifier.size(IconSize.Medium),
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.tap_to_load_images),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = linkColor,
                                 )
                             }
                         }
@@ -245,7 +261,10 @@ fun MessageBubble(
                 Text(
                     text = timeFormat.format(Date(message.timestamp)),
                     style = MaterialTheme.typography.labelSmall,
-                    color = LocalContentColor.current.copy(alpha = 0.7f),
+                    color = bubbleContent.copy(alpha = if (isMe) 0.75f else 0.5f),
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 2.dp),
                 )
             }
         }
@@ -263,6 +282,8 @@ private fun FileAttachmentCard(
     attachment: FileAttachment,
     onDownload: ((FileAttachment) -> StateFlow<DownloadState>)? = null,
     autoLoadImages: Boolean = true,
+    /** Accent for the actionable lines: the palette accent, or white inside your own bubble. */
+    accent: Color = Glisse.colors.fill,
 ) {
     val context = LocalContext.current
     var downloadStateFlow by remember { mutableStateOf<StateFlow<DownloadState>?>(null) }
@@ -294,7 +315,7 @@ private fun FileAttachmentCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 4.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .then(
                     if (uri != null) Modifier.clickable { openFile(context, uri, attachment.fileName) }
                     else Modifier
@@ -323,27 +344,32 @@ private fun FileAttachmentCard(
                 }
             ),
     ) {
-        when (downloadState) {
-            is DownloadState.Downloading -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(32.dp),
-                    strokeWidth = 3.dp,
-                )
-            }
-            else -> {
-                Icon(
-                    imageVector = if (attachment.isImage) Icons.Default.Image else Icons.AutoMirrored.Filled.InsertDriveFile,
+        // The file's kind in a rounded tile, or the spinner while it downloads.
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(LocalContentColor.current.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (downloadState) {
+                is DownloadState.Downloading -> GlassSpinner(size = 20.dp, color = accent)
+                else -> Icon(
+                    imageVector = if (attachment.isImage) Solar.Gallery else Solar.File,
                     contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(IconSize.Medium),
+                    tint = accent,
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = attachment.fileName.substringAfterLast('/'),
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = if (attachment.channelId > 0 && attachment.fileId.isEmpty())
@@ -351,7 +377,7 @@ private fun FileAttachmentCard(
                 else
                     stringResource(R.string.file_attachment_info, formatFileSize(context, attachment.fileSize)),
                 style = MaterialTheme.typography.labelSmall,
-                color = LocalContentColor.current.copy(alpha = 0.7f),
+                color = LocalContentColor.current.copy(alpha = 0.65f),
             )
             when (downloadState) {
                 is DownloadState.Idle -> {
@@ -359,7 +385,7 @@ private fun FileAttachmentCard(
                         Text(
                             text = stringResource(R.string.tap_to_view),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = accent,
                         )
                     }
                 }
@@ -367,31 +393,33 @@ private fun FileAttachmentCard(
                     Text(
                         text = stringResource(R.string.downloading),
                         style = MaterialTheme.typography.labelSmall,
-                        color = LocalContentColor.current.copy(alpha = 0.7f),
+                        color = LocalContentColor.current.copy(alpha = 0.65f),
                     )
                 }
                 is DownloadState.Done -> {
                     Text(
                         text = stringResource(R.string.tap_to_open),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = accent,
                     )
                 }
                 is DownloadState.Error -> {
                     Text(
                         text = downloadState.message,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
+                        // Red on the accent fill would vanish; your own bubble keeps its white.
+                        color = if (accent == Color.White) Color.White else Glisse.colors.destructive,
                     )
                 }
             }
         }
         if (onDownload != null && downloadState is DownloadState.Idle) {
+            Spacer(Modifier.width(10.dp))
             Icon(
-                imageVector = if (attachment.isImage) Icons.Default.Image else Icons.Default.Download,
+                imageVector = if (attachment.isImage) Solar.Gallery else Solar.Download,
                 contentDescription = stringResource(R.string.download),
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(IconSize.Medium),
+                tint = accent,
             )
         }
     }
