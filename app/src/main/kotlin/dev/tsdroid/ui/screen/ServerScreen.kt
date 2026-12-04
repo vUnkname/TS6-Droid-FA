@@ -294,7 +294,7 @@ fun ServerScreen(
                 // until the first server snapshot arrives.
                 val topSubtitle = serverInfo?.let {
                     stringResource(R.string.server_clients) + ": " +
-                        stringResource(R.string.server_clients_format, it.clientsOnline, it.maxClients)
+                        stringResource(R.string.server_clients_format, maxOf(it.clientsOnline, users.size), it.maxClients)
                 } ?: serverAddressLabel?.takeIf { it.isNotBlank() }
                 CompactTopBar(
                     title = serverInfo?.name ?: stringResource(R.string.server),
