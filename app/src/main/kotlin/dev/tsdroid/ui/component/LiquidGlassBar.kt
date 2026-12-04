@@ -65,6 +65,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.tsdroid.ui.icon.IconSize
+import dev.tsdroid.ui.theme.Glisse
 
 /**
  * One entry of [LiquidGlassNavBar].
@@ -72,6 +74,8 @@ import androidx.compose.ui.unit.dp
 data class LiquidGlassNavItem(
     val icon: ImageVector,
     val label: String,
+    /** Drawn instead of [icon] while the tab is selected: the solid twin of the outline icon. */
+    val selectedIcon: ImageVector? = null,
 )
 
 /**
@@ -96,8 +100,8 @@ fun LiquidGlassPanel(
                 elevation = elevation,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.22f),
-                spotColor = Color.Black.copy(alpha = 0.25f),
+                ambientColor = Glisse.colors.shadow,
+                spotColor = Glisse.colors.shadow,
             )
             .clip(shape),
     ) {
@@ -129,7 +133,7 @@ fun GlassCard(
     modifier: Modifier = Modifier,
     wallpaper: ImageBitmap? = null,
     shape: Shape = RoundedCornerShape(22.dp),
-    elevation: Dp = 3.dp,
+    elevation: Dp = 1.dp,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable () -> Unit,
 ) {
@@ -147,8 +151,12 @@ fun GlassCard(
 }
 
 /**
- * iOS 26 style floating navigation bar: a capsule surface with a selection pill that glides
- * between items on a spring.
+ * Glisse's TabBar: a capsule of field glass holding icon-over-label tabs, with a lens of selection
+ * glass that glides to the selected tab on a spring. The selected tab takes the accent colour and its
+ * solid icon, the others stay in the foreground colour — as on iOS 26.
+ *
+ * [accessory] is a separate round glass button set beside the bar at the same height, the way iOS 26
+ * places a tab's main action next to its tab bar rather than floating over the content.
  */
 @Composable
 fun LiquidGlassNavBar(
@@ -157,18 +165,19 @@ fun LiquidGlassNavBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     wallpaper: ImageBitmap? = null,
-    barHeight: Dp = 64.dp,
+    barHeight: Dp = 62.dp,
     /** Width given to each item. The capsule hugs the items instead of filling the window. */
-    itemWidth: Dp = 92.dp,
+    itemWidth: Dp = 96.dp,
     horizontalMargin: Dp = 16.dp,
     topMargin: Dp = 8.dp,
-    bottomMargin: Dp = 12.dp,
+    bottomMargin: Dp = 10.dp,
+    accessory: (@Composable () -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
-    val dark = isSystemInDarkTheme()
+    val glisse = Glisse.colors
     val capsule = CircleShape
 
-    BoxWithConstraints(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
@@ -178,57 +187,41 @@ fun LiquidGlassNavBar(
                 top = topMargin,
                 bottom = bottomMargin,
             ),
-        // Centred, and only as wide as its items: a two-item bar reads as a compact capsule
-        // rather than a rail spanning the whole window.
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Hug the items, but never exceed the available width: as entries are added the slot
-        // shrinks so the capsule stays inside the window instead of being clipped.
-        val capsuleWidth = minOf(itemWidth * items.size, maxWidth)
-        val slotWidth = capsuleWidth / items.size
+        val slotWidth = itemWidth
+        val capsuleWidth = itemWidth * items.size
         Box(
             modifier = Modifier
                 .width(capsuleWidth)
                 .height(barHeight)
+                .shadow(elevation = 12.dp, shape = capsule, ambientColor = glisse.shadow, spotColor = glisse.shadow)
                 .clip(capsule),
         ) {
-            val pillInset = 6.dp
+            val pillInset = 4.dp
 
             LiquidGlassSurface(
                 wallpaper = wallpaper,
                 shape = capsule,
                 modifier = Modifier.matchParentSize(),
             ) { contentColor ->
-                // Selection pill — a brighter sliver of the same glass.
-                val halo = if (contentColor.luminance() > 0.5f) {
-                    Color.Black.copy(alpha = 0.45f)
-                } else {
-                    Color.White.copy(alpha = 0.65f)
-                }
                 val pillOffset by animateDpAsState(
                     targetValue = slotWidth * selectedIndex + pillInset,
-                    animationSpec = spring(
-                        dampingRatio = 0.72f,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
                     label = "liquidGlassPill",
                 )
+                // The selection lens: a brighter pane of the same glass under the selected tab.
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .offset(x = pillOffset)
                         .width(slotWidth - pillInset * 2)
-                        .height(barHeight - 12.dp)
+                        .height(barHeight - pillInset * 2)
                         .clip(capsule)
-                        // A brighter sliver of the same frosted material: a translucent white wash
-                        // over the bar's own backdrop, which composites into exactly what a smaller,
-                        // brighter pane of the same glass would look like. An opaque theme fill (the
-                        // previous secondaryContainer) read as a slab of a different material.
-                        .background(Color.White.copy(alpha = if (dark) 0.22f else 0.34f))
-                        .border(
-                            width = 0.75.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = capsule,
+                        .background(
+                            if (contentColor.luminance() > 0.5f) Color.White.copy(alpha = 0.14f)
+                            else Color.Black.copy(alpha = 0.07f)
                         ),
                 )
 
@@ -236,28 +229,22 @@ fun LiquidGlassNavBar(
                     items.forEachIndexed { index, item ->
                         val selected = index == selectedIndex
                         val tint by animateColorAsState(
-                            targetValue = if (selected) contentColor
-                            else contentColor.copy(alpha = 0.72f),
+                            targetValue = if (selected) glisse.fill else contentColor,
                             animationSpec = tween(durationMillis = 200),
                             label = "liquidGlassTint$index",
                         )
                         val iconScale by animateFloatAsState(
-                            targetValue = if (selected) 1.08f else 1f,
-                            animationSpec = spring(
-                                dampingRatio = 0.6f,
-                                stiffness = Spring.StiffnessMedium,
-                            ),
+                            targetValue = if (selected) 1.06f else 1f,
+                            animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
                             label = "liquidGlassScale$index",
                         )
-                        val interaction = remember { MutableInteractionSource() }
-
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .selectable(
                                     selected = selected,
-                                    interactionSource = interaction,
+                                    interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                     role = Role.Tab,
                                     onClick = { onSelect(index) },
@@ -266,33 +253,33 @@ fun LiquidGlassNavBar(
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.label,
+                                imageVector = if (selected) item.selectedIcon ?: item.icon else item.icon,
+                                contentDescription = null,
                                 tint = tint,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(IconSize.Medium)
                                     .graphicsLayer {
                                         scaleX = iconScale
                                         scaleY = iconScale
                                     },
                             )
-                            Spacer(Modifier.height(3.dp))
+                            Spacer(Modifier.height(2.dp))
                             Text(
                                 text = item.label,
                                 color = tint,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    shadow = Shadow(
-                                        color = halo,
-                                        offset = Offset.Zero,
-                                        blurRadius = 4f,
-                                    ),
-                                ),
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 maxLines = 1,
                             )
                         }
                     }
                 }
+            }
+        }
+        if (accessory != null) {
+            Spacer(Modifier.width(12.dp))
+            Box(modifier = Modifier.size(barHeight), contentAlignment = Alignment.Center) {
+                accessory()
             }
         }
     }
@@ -346,18 +333,20 @@ private fun LiquidGlassSurface(
     // until it arrives the pane simply stays transparent over the wallpaper the background paints.
     val hasBackdrop = wallpaper != null
 
-    // Milky veil over the blurred backdrop — this is the frosted finish. Skipped for a pane that owns
-    // no background at all and must stay see-through.
+    // The glass tint over the blurred backdrop (Glisse's `--lg-glass`): white in light, a dark smoke
+    // in dark — a white veil in dark mode is what turned every pane milky grey. Skipped for a pane
+    // that owns no background at all and must stay see-through.
     val veil = when {
         backgroundColor == Color.Transparent -> Color.Transparent
         !hasBackdrop -> Color.Transparent
-        dark -> Color.White.copy(alpha = 0.30f)
-        else -> Color.White.copy(alpha = 0.46f)
+        dark -> Color(40, 40, 44).copy(alpha = 0.52f)
+        else -> Color.White.copy(alpha = 0.52f)
     }
     // Vibrancy: choose the label colour from what the pane actually shows. The wallpaper's mean
     // luminance is measured once, while the blurred copy is built; the veil is nearly white, so it
     // is folded in before the decision.
-    val effectiveLuma = frosted?.let { it.meanLuma * (1f - veil.alpha) + veil.alpha }
+    val veilLuma = if (dark) 0.02f else 1f
+    val effectiveLuma = frosted?.let { it.meanLuma * (1f - veil.alpha) + veilLuma * veil.alpha }
     val lightBackdrop = effectiveLuma?.let { it >= 0.5f } ?: !dark
     val contentColor = when {
         !hasBackdrop -> MaterialTheme.colorScheme.onSurface
@@ -366,15 +355,16 @@ private fun LiquidGlassSurface(
     }
     // The sheen and the inset shading only read as material over a backdrop; on the flat fallback
     // they would be a gradient artefact on a solid card.
+    // Glisse's rim shine: 0.3 in light, 0.13 in dark, and only along the top edge.
     val topHighlight = when {
         !hasBackdrop -> 0f
-        lightBackdrop -> 0.12f
-        else -> 0.24f
+        lightBackdrop -> 0.30f
+        else -> 0.13f
     }
     val insetShadow = when {
         !hasBackdrop -> 0f
-        lightBackdrop -> 0.07f
-        else -> 0.14f
+        lightBackdrop -> 0.04f
+        else -> 0.10f
     }
 
     Box(
@@ -444,40 +434,34 @@ private fun LiquidGlassSurface(
                 ),
         )
 
-        // Specular rim: a light band along the top edge only.
+        // Specular rim: light caught along the top edge, the way Glisse lights its rims.
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
                         0f to Color.White.copy(alpha = topHighlight),
-                        0.16f to Color.Transparent,
+                        0.10f to Color.Transparent,
                     )
                 ),
         )
-        // Hairline edge: bright on dark backdrops, gently dark on light ones.
+        // Hairline edge (`--lg-edge`): a lit white rim over dark glass, a faint dark one over light.
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .border(
                     width = 0.75.dp,
-                    // No backdrop at all counts as a light one, so the frosted fallback gets the
-                    // darker hairline instead of an invisible white one.
                     brush = if (lightBackdrop) {
-                        Brush.linearGradient(
-                            0f to Color.Black.copy(alpha = 0.12f),
-                            0.55f to Color.Black.copy(alpha = 0.04f),
-                            1f to Color.Black.copy(alpha = 0.08f),
-                            start = Offset.Zero,
-                            end = Offset.Infinite,
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.70f),
+                            0.5f to Color.Black.copy(alpha = 0.06f),
+                            1f to Color.Black.copy(alpha = 0.10f),
                         )
                     } else {
-                        Brush.linearGradient(
-                            0f to Color.White.copy(alpha = if (dark) 0.30f else 0.50f),
-                            0.55f to Color.White.copy(alpha = 0.06f),
-                            1f to Color.White.copy(alpha = if (dark) 0.16f else 0.24f),
-                            start = Offset.Zero,
-                            end = Offset.Infinite,
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.26f),
+                            0.5f to Color.White.copy(alpha = 0.08f),
+                            1f to Color.White.copy(alpha = 0.14f),
                         )
                     },
                     shape = shape,
