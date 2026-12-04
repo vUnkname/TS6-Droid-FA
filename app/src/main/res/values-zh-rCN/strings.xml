@@ -66,6 +66,7 @@
     <string name="tab_home">主页</string>
     <string name="tab_settings">设置</string>
     <string name="no_connection">暂无连接</string>
+    <string name="empty_home_message">添加服务器，一键即可连接。</string>
     <string name="wallpaper_cache_size">壁纸缓存：%1$s MB（%2$d 张）</string>
     <string name="wallpaper_max_cache">最大缓存：%1$d MB</string>
     <string name="wallpaper_view_cache">查看壁纸缓存</string>

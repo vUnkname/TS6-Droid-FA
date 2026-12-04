@@ -66,6 +66,7 @@
     <string name="tab_home">خانه</string>
     <string name="tab_settings">تنظیمات</string>
     <string name="no_connection">هیچ سروری وجود ندارد</string>
+    <string name="empty_home_message">یک سرور اضافه کنید تا با یک لمس به آن وصل شوید.</string>
     <string name="wallpaper_cache_size">حافظه تصاویر زمینه: %1$s مگابایت (%2$d عکس)</string>
     <string name="wallpaper_max_cache">حداکثر اندازه: %1$d مگابایت</string>
     <string name="wallpaper_view_cache">مشاهده لیست تصاویر زمینه</string>
