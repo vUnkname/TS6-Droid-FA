@@ -1,31 +1,60 @@
 package dev.tsdroid.ui.screen
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import dev.tsdroid.data.SettingsStore
 import dev.tsdroid.han.R
-import dev.tsdroid.ui.theme.generateColorScheme
+import dev.tsdroid.ui.component.AnimeBackground
+import dev.tsdroid.ui.component.BadgeColors
+import dev.tsdroid.ui.component.CompactTopBar
+import dev.tsdroid.ui.component.GlassBackButton
+import dev.tsdroid.ui.component.GlassRow
+import dev.tsdroid.ui.component.GlassSection
+import dev.tsdroid.ui.component.GlassSectionBlock
+import dev.tsdroid.ui.component.GlassSpinner
+import dev.tsdroid.ui.component.rememberGlassBackdrop
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -37,55 +66,33 @@ private data class GitHubContributor(
     val contributions: Int,
 )
 
+/** Strips the emoji and arrows some translations lead their titles with; the rows carry icons now. */
+private fun String.withoutLeadingSymbols(): String = replace(Regex("^[^\\p{L}\\p{N}]+"), "")
+
 /**
- * About page. It is deliberately plain white paper — the wallpaper is never drawn here — so the
- * long license text stays on a neutral, high-contrast background.
- *
- * Two things follow from that white surface and are handled here rather than left to the theme:
- * the app's *light* palette is pinned (a dark system theme would otherwise paint pale text on
- * white), and the system-bar icons are switched to their dark variants (or they would vanish into
- * the white until the user leaves the page).
+ * About page: the app's identity at the top, then its credits, licence, source and contributors in
+ * grouped glass sections over the same wallpaper as the rest of the app.
  */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val view = LocalView.current
-    val activity = context as? Activity
-    val systemInDarkTheme = isSystemInDarkTheme()
-    val lightScheme = remember { generateColorScheme(Color(0xFF6750A4), isDark = false) }
-
-    DisposableEffect(view, activity) {
-        val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.isAppearanceLightStatusBars = true
-        controller?.isAppearanceLightNavigationBars = true
-        onDispose {
-            // Hand the bars back to the rest of the app, which lets them follow the system theme.
-            controller?.isAppearanceLightStatusBars = !systemInDarkTheme
-            controller?.isAppearanceLightNavigationBars = !systemInDarkTheme
-        }
-    }
-
-    MaterialTheme(colorScheme = lightScheme) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.White)
-                .navigationBarsPadding(),
-        ) {
-            AboutContent(onBack = onBack)
-        }
-    }
-}
-
-@Composable
-private fun AboutContent(onBack: () -> Unit) {
-    val context = LocalContext.current
+    val settingsStore = remember { SettingsStore(context) }
+    val animeBackground by settingsStore.animeBackground.collectAsStateWithLifecycle(initialValue = false)
+    val backdrop = rememberGlassBackdrop(animeBackground)
     val repoUrl = "https://github.com/amirgame197/TS6-Droid-FA"
-    val scrollState = rememberScrollState()
+    val versionName = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+    }
+    val appIcon = remember {
+        runCatching { context.packageManager.getApplicationIcon(context.packageName).toBitmap(192, 192).asImageBitmap() }.getOrNull()
+    }
 
     var contributors by remember { mutableStateOf<List<GitHubContributor>>(emptyList()) }
     var isLoadingContributors by remember { mutableStateOf(true) }
-
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             try {
@@ -95,18 +102,14 @@ private fun AboutContent(onBack: () -> Unit) {
                 conn.readTimeout = 10000
                 val json = conn.getInputStream().bufferedReader().use { it.readText() }
                 val arr = JSONArray(json)
-                val list = mutableListOf<GitHubContributor>()
-                for (i in 0 until arr.length()) {
+                contributors = (0 until arr.length()).map { i ->
                     val obj = arr.getJSONObject(i)
-                    list.add(
-                        GitHubContributor(
-                            login = obj.getString("login"),
-                            avatarUrl = obj.getString("avatar_url"),
-                            contributions = obj.getInt("contributions"),
-                        )
+                    GitHubContributor(
+                        login = obj.getString("login"),
+                        avatarUrl = obj.getString("avatar_url"),
+                        contributions = obj.getInt("contributions"),
                     )
                 }
-                contributors = list
             } catch (_: Exception) {
             } finally {
                 isLoadingContributors = false
@@ -114,151 +117,145 @@ private fun AboutContent(onBack: () -> Unit) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .verticalScroll(scrollState)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-        ) {
-            Text(
-                text = stringResource(R.string.about_back),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.clickable { onBack() }.padding(8.dp)
-            )
-            Spacer(modifier = Modifier.width(24.dp))
-            Text(
-                text = stringResource(R.string.about_software),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(text = stringResource(R.string.about_credits_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.about_credits_desc),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(text = stringResource(R.string.about_enhancement_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.about_enhancement_desc),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(text = stringResource(R.string.about_license_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.about_license_desc),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(text = stringResource(R.string.about_repo_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.about_repo_desc),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.about_repo_link),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge,
-            textDecoration = TextDecoration.Underline,
-            modifier = Modifier.clickable {
-                try {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(repoUrl))
-                    context.startActivity(intent)
-                } catch (_: Exception) {
-                }
-            }
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(text = stringResource(R.string.about_contributors_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (isLoadingContributors) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(16.dp)
-            )
-        } else if (contributors.isEmpty()) {
-            Text(
-                text = stringResource(R.string.contributors_load_error),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        } else {
-            contributors.forEach { contributor ->
-                Row(
+    Box(modifier = Modifier.fillMaxSize()) {
+        AnimeBackground(enabled = animeBackground)
+        CompositionLocalProvider(LocalContentColor provides Glisse.colors.foreground) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                CompactTopBar(
+                    title = stringResource(R.string.about_software),
+                    navigationIcon = { GlassBackButton(onClick = onBack) },
+                )
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
                 ) {
-                    AsyncImage(
-                        model = contributor.avatarUrl,
-                        contentDescription = contributor.login,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    // Identity.
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (appIcon != null) {
+                            Image(
+                                bitmap = appIcon,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(88.dp)
+                                    .shadow(16.dp, RoundedCornerShape(24.dp), ambientColor = Glisse.colors.shadow, spotColor = Glisse.colors.shadow)
+                                    .clip(RoundedCornerShape(24.dp)),
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            text = contributor.login,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = stringResource(R.string.about_contributions_count, contributor.contributions),
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "TS6 Droid v$versionName",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalContentColor.current.copy(alpha = 0.6f),
+                            textAlign = TextAlign.Center,
                         )
                     }
+
+                    AboutTextSection(stringResource(R.string.about_credits_title), stringResource(R.string.about_credits_desc), backdrop)
+                    AboutTextSection(stringResource(R.string.about_enhancement_title), stringResource(R.string.about_enhancement_desc), backdrop)
+                    AboutTextSection(stringResource(R.string.about_license_title), stringResource(R.string.about_license_desc), backdrop)
+
+                    GlassSection(
+                        title = stringResource(R.string.about_repo_title).withoutLeadingSymbols(),
+                        footer = stringResource(R.string.about_repo_desc),
+                        wallpaper = backdrop,
+                    ) {
+                        GlassRow(
+                            title = "GitHub",
+                            subtitle = "amirgame197/TS6-Droid-FA",
+                            icon = Solar.Code,
+                            iconColor = BadgeColors.Gray,
+                            onClick = {
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repoUrl)))
+                                } catch (_: Exception) {
+                                }
+                            },
+                        )
+                    }
+
+                    GlassSection(
+                        title = stringResource(R.string.about_contributors_title),
+                        wallpaper = backdrop,
+                        separatorInset = 70.dp,
+                    ) {
+                        when {
+                            isLoadingContributors -> Box(
+                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { GlassSpinner() }
+                            contributors.isEmpty() -> GlassRow(
+                                title = stringResource(R.string.contributors_load_error),
+                                icon = Solar.Warning,
+                                iconColor = BadgeColors.Orange,
+                            )
+                            else -> contributors.forEach { contributor ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    AsyncImage(
+                                        model = contributor.avatarUrl,
+                                        contentDescription = contributor.login,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .background(Glisse.colors.field),
+                                    )
+                                    Spacer(Modifier.size(14.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(contributor.login, style = MaterialTheme.typography.bodyLarge)
+                                        Text(
+                                            stringResource(R.string.about_contributions_count, contributor.contributions),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = LocalContentColor.current.copy(alpha = 0.6f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    GlassSection(wallpaper = backdrop) {
+                        GlassSectionBlock {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                dev.tsdroid.ui.component.GlassIconBadge(Solar.Warning, Glisse.colors.destructive)
+                                Spacer(Modifier.size(12.dp))
+                                Text(
+                                    stringResource(R.string.about_warning_title).withoutLeadingSymbols(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Glisse.colors.destructive,
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                stringResource(R.string.about_warning_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalContentColor.current.copy(alpha = 0.72f),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
                 }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.1f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.padding(bottom = 24.dp)
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = stringResource(R.string.about_warning_title),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = stringResource(R.string.about_warning_desc),
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
         }
     }
 }
+
+@Composable
+private fun AboutTextSection(title: String, body: String, backdrop: androidx.compose.ui.graphics.ImageBitmap?) {
+    GlassSection(title = title.withoutLeadingSymbols(), wallpaper = backdrop) {
+        GlassSectionBlock {
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.copy(alpha = 0.85f))
+        }
+    }
+}
+
