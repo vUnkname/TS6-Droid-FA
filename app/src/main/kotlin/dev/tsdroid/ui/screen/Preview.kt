@@ -2,190 +2,177 @@ package dev.tsdroid.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.tsdroid.ui.icon.AppIcons
+import dev.tsdroid.ui.component.AnimeBackground
+import dev.tsdroid.ui.component.BadgeColors
+import dev.tsdroid.ui.component.CompactTopBar
+import dev.tsdroid.ui.component.GlassButton
+import dev.tsdroid.ui.component.GlassButtonVariant
+import dev.tsdroid.ui.component.GlassControlSize
+import dev.tsdroid.ui.component.GlassRow
+import dev.tsdroid.ui.component.GlassSection
+import dev.tsdroid.ui.component.GlassSectionBlock
+import dev.tsdroid.ui.component.GlassSegmentedControl
+import dev.tsdroid.ui.component.GlassSlider
+import dev.tsdroid.ui.component.GlassSwitchRow
+import dev.tsdroid.ui.component.GlassTextField
+import dev.tsdroid.ui.component.GlassValueLabel
+import dev.tsdroid.ui.component.LiquidGlassNavBar
+import dev.tsdroid.ui.component.LiquidGlassNavItem
+import dev.tsdroid.ui.component.rememberGlassBackdrop
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 import dev.tsdroid.ui.theme.TsDroidTheme
+
+/** Every preview sits on the built-in wallpaper, as the app does: glass needs something behind it. */
+@Composable
+private fun PreviewStage(content: @Composable BoxScope.() -> Unit) {
+    TsDroidTheme {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AnimeBackground(enabled = false)
+            content()
+        }
+    }
+}
 
 @Preview(name = "Chat Panel", showBackground = true, widthDp = 360, heightDp = 600)
 @Composable
 private fun PreviewChatPanel() {
-    TsDroidTheme {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+    PreviewStage {
+        val g = Glisse.colors
+        Column(modifier = Modifier.fillMaxSize()) {
+            CompactTopBar(
+                title = "Channel",
+                actions = { GlassButton(onClick = {}, icon = Solar.Close, contentDescription = "Close") },
+            )
+
+            GlassSegmentedControl(
+                options = listOf("Channel", "Private Message"),
+                selectedIndex = 0,
+                onSelect = {},
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            val messages = listOf(
+                "Hello! Welcome to the channel." to true,
+                "Hello everyone, this is a test message." to false,
+                "The frosted glass effect looks good." to true,
+                "The background image is also visible." to false,
+            )
+            messages.forEach { (text, isMe) ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
                 ) {
-                    TabRow(
-                        selectedTabIndex = 0,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Tab(selected = true, onClick = {}, text = { Text("Channel") })
-                        Tab(selected = false, onClick = {}, text = { Text("Private Message") })
-                    }
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Default.Close, "Close")
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(selected = true, onClick = {}, label = { Text("All") })
-                    FilterChip(selected = false, onClick = {}, label = { Text("User") })
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                val messages = listOf(
-                    "Hello! Welcome to the channel." to true,
-                    "Hello everyone, this is a test message." to false,
-                    "The frosted glass effect looks good." to true,
-                    "The background image is also visible." to false,
-                )
-                messages.forEach { (text, isMe) ->
-                    Row(
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (isMe) Color.White else g.foreground,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = if (isMe) Arrangement.End else Arrangement.Start,
-                    ) {
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = if (isMe) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Text(
-                                text = text,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                color = if (isMe) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (isMe) g.fill else g.field)
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                    )
                 }
-
-                Spacer(Modifier.weight(1f))
-
-                OutlinedTextField(
-                    value = "",
-                    onValueChange = {},
-                    modifier = Modifier.fillMaxWidth().padding(8.dp),
-                    placeholder = { Text("Channel messages...") },
-                )
             }
-        }
-    }
-}
 
-@Preview(name = "Settings Dialog", showBackground = true, widthDp = 360, heightDp = 400)
-@Composable
-private fun PreviewSettingsDialog() {
-    TsDroidTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            Spacer(Modifier.weight(1f))
+
+            GlassTextField(
+                value = "",
+                onValueChange = {},
+                placeholder = "Channel messages...",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(32.dp),
-            ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Text("Set up", style = MaterialTheme.typography.headlineSmall)
-                    Spacer(Modifier.height(16.dp))
+                    .padding(16.dp),
+            )
+        }
+    }
+}
 
-                    Text("Audio Gain : ×1.5", style = MaterialTheme.typography.bodyLarge)
-                    Slider(value = 1.5f, onValueChange = {}, valueRange = 1.0f..8.0f, steps = 13)
-                    Spacer(Modifier.height(8.dp))
-
-                    listOf(
-                        "Video link thumbnails" to false,
-                        "Auto-load images" to true,
-                        "Enable floating window" to false,
-                        "Change background image" to true,
-                        "Microphone noise suppression" to true,
-                    ).forEach { (label, checked) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(label, modifier = Modifier.weight(1f))
-                            Switch(checked = checked, onCheckedChange = {})
-                        }
-                    }
+@Preview(name = "Settings Dialog", showBackground = true, widthDp = 360, heightDp = 520)
+@Composable
+private fun PreviewSettingsDialog() {
+    PreviewStage {
+        val backdrop = rememberGlassBackdrop(false)
+        Column(modifier = Modifier.fillMaxSize()) {
+            CompactTopBar(title = "Set up", large = true)
+            Spacer(Modifier.height(8.dp))
+            GlassSection(title = "Audio", wallpaper = backdrop, modifier = Modifier.padding(horizontal = 16.dp)) {
+                GlassSectionBlock {
+                    GlassValueLabel(label = "Audio Gain", value = "×1.5", icon = Solar.Speaker)
+                    Spacer(Modifier.height(10.dp))
+                    GlassSlider(value = 1.5f, onValueChange = {}, valueRange = 1.0f..8.0f, steps = 13)
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            GlassSection(title = "General", wallpaper = backdrop, modifier = Modifier.padding(horizontal = 16.dp)) {
+                listOf(
+                    Triple("Video link thumbnails", false, Solar.GalleryWide),
+                    Triple("Auto-load images", true, Solar.Gallery),
+                    Triple("Enable floating window", false, Solar.Window),
+                    Triple("Change background image", true, Solar.Palette),
+                    Triple("Microphone noise suppression", true, Solar.Mic),
+                ).forEach { (label, checked, icon) ->
+                    GlassSwitchRow(title = label, checked = checked, onCheckedChange = {}, icon = icon)
                 }
             }
         }
     }
 }
 
-@Preview(name = "Bottom Navigation", showBackground = true, widthDp = 360, heightDp = 80)
+@Preview(name = "Bottom Navigation", showBackground = true, widthDp = 360, heightDp = 100)
 @Composable
 private fun PreviewBottomNav() {
-    TsDroidTheme {
-        NavigationBar {
-            NavigationBarItem(
-                selected = true,
-                onClick = {},
-                icon = { Icon(AppIcons.Home, contentDescription = null) },
-                label = { Text("Home") },
-            )
-            NavigationBarItem(
-                selected = false,
-                onClick = {},
-                icon = { Icon(AppIcons.Settings, contentDescription = null) },
-                label = { Text("Settings") },
-            )
-        }
+    PreviewStage {
+        LiquidGlassNavBar(
+            items = listOf(
+                LiquidGlassNavItem(icon = Solar.Home, label = "Home", selectedIcon = Solar.HomeBold),
+                LiquidGlassNavItem(icon = Solar.Settings, label = "Settings", selectedIcon = Solar.SettingsBold),
+            ),
+            selectedIndex = 0,
+            onSelect = {},
+            wallpaper = rememberGlassBackdrop(false),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }
 
-@Preview(name = "Bookmark Card", showBackground = true, widthDp = 360, heightDp = 100)
+@Preview(name = "Bookmark Card", showBackground = true, widthDp = 360, heightDp = 120)
 @Composable
 private fun PreviewBookmarkCard() {
-    TsDroidTheme {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+    PreviewStage {
+        GlassSection(
+            modifier = Modifier.padding(16.dp),
+            wallpaper = rememberGlassBackdrop(false),
         ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("yuaxi.cn", fontWeight = FontWeight.Medium)
-                    Text("yuaxi.cn:9987", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                FilledTonalButton(onClick = {}) {
-                    Text("Connect")
-                }
-            }
+            GlassRow(
+                title = "yuaxi.cn",
+                subtitle = "yuaxi.cn:9987",
+                icon = Solar.Star,
+                iconColor = BadgeColors.Orange,
+                trailing = {
+                    GlassButton(
+                        onClick = {},
+                        text = "Connect",
+                        variant = GlassButtonVariant.Filled,
+                        size = GlassControlSize.Small,
+                    )
+                },
+            )
         }
     }
 }
