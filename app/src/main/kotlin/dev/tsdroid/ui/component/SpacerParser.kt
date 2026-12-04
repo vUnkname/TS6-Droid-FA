@@ -1,7 +1,9 @@
 package dev.tsdroid.ui.component
 
+// The tag after "spacer" is only there to keep channel names unique, and servers use any characters
+// in it ("[cspacer9d6]", "[*spacerf5698]"), not just digits: anything up to the closing bracket.
 private val SPACER_REGEX = Regex(
-    """^\[([clr*]?)spacer(\d*)\](.*)""",
+    """^\[([clr*]?)spacer([^\]]*)\](.*)""",
     RegexOption.IGNORE_CASE,
 )
 
