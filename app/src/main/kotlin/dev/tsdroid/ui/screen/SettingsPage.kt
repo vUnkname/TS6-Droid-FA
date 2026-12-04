@@ -689,7 +689,7 @@ private fun CustomBackgroundRows(context: Context, wallpaper: ImageBitmap?) {
                 cropBitmap = null
                 showCropScreen = false
             },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             dev.tsdroid.background.CropScreen(
                 bitmap = cropBitmap!!,

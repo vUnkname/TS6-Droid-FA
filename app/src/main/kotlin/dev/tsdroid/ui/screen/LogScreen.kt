@@ -81,7 +81,7 @@ fun LogViewerDialog(onDismiss: () -> Unit) {
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         // A dialog is a window of its own, with nothing of the app's behind it: it paints the same
         // wallpaper the app shows (the user's, when one is in memory, or the built-in colour field),
