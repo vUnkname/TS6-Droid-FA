@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -607,6 +608,9 @@ fun ServerScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        // The input row rides on top of the keyboard; the panel shrinks above it
+                        // instead of the whole window being panned up under the status bar.
+                        .imePadding()
                         .clipToBounds()
                         .graphicsLayer { translationY = size.height * chatProgress },
                 ) {

@@ -192,6 +192,8 @@ private fun GlassDialogPanel(
         LiquidGlassPanel(
             modifier = Modifier
                 .align(Alignment.Center)
+                // Stays centred in the space above the keyboard when a field in it is typed in.
+                .imePadding()
                 .padding(horizontal = 28.dp)
                 .widthIn(max = 400.dp),
             wallpaper = wallpaper,
