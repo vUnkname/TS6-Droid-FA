@@ -1,20 +1,28 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.tsdroid.han.R
+import dev.tsdroid.ui.component.AnimeBackground
 import dev.tsdroid.ui.component.AnimeWallpaperState
+import dev.tsdroid.ui.component.GlassSpinner
+import dev.tsdroid.ui.theme.Glisse
 import dev.tsdroid.ui.component.prewarmFrostedWallpaper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
@@ -90,29 +98,57 @@ fun SplashScreen(animeBackground: Boolean?, onReady: () -> Unit) {
         onReady()
     }
 
+    val g = Glisse.colors
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { rootSize = it.size }
-            .background(MaterialTheme.colorScheme.surface),
+            .onGloballyPositioned { rootSize = it.size },
         contentAlignment = Alignment.Center,
     ) {
+        // The same wallpaper the app opens on — the built-in colour field, and the user's own image
+        // fading in over it once it is decoded — so handing over changes nothing behind the content.
+        AnimeBackground(enabled = animeBackground == true)
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            // The launcher icon as the system draws it: the adaptive foreground over its own colour,
+            // cropped to a rounded square, floating on a soft shadow.
+            Box(
+                modifier = Modifier
+                    .size(SplashIconSize)
+                    .shadow(18.dp, SplashIconShape, ambientColor = g.shadow, spotColor = g.shadow)
+                    .clip(SplashIconShape)
+                    .background(colorResource(R.color.ic_launcher_background)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    // An adaptive foreground is 108 units with the visible icon in the middle 72.
+                    modifier = Modifier.requiredSize(SplashIconSize * 1.5f),
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+
             Text(
                 text = "TS6 Droid",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.headlineMedium,
+                color = g.foreground,
             )
 
-            if (preparing) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                )
+            Spacer(Modifier.height(28.dp))
+
+            // Reserved even while idle, so the icon and the name do not jump when it comes and goes.
+            Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                if (preparing) {
+                    GlassSpinner(size = 24.dp, color = g.foreground.copy(alpha = 0.7f))
+                }
             }
         }
     }
 }
+
+private val SplashIconSize = 96.dp
+private val SplashIconShape = RoundedCornerShape(24.dp)
