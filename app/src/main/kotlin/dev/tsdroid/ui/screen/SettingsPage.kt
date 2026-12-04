@@ -1,9 +1,8 @@
 package dev.tsdroid.ui.screen
 
 import android.app.Activity
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -12,59 +11,106 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.mikepenz.markdown.m3.Markdown
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.mikepenz.markdown.m3.Markdown
 import dev.tsdroid.bridge.IdentityFileStore
 import dev.tsdroid.bridge.MicMode
 import dev.tsdroid.bridge.VadGate
 import dev.tsdroid.data.SettingsStore
 import dev.tsdroid.han.R
-import dev.tsdroid.ui.component.AnimeWallpaperState
-import dev.tsdroid.ui.component.GlassCard
+import dev.tsdroid.ui.component.BadgeColors
 import dev.tsdroid.ui.component.GlassDialog
+import dev.tsdroid.ui.component.GlassDialogButton
+import dev.tsdroid.ui.component.GlassIconBadge
+import dev.tsdroid.ui.component.GlassProgress
+import dev.tsdroid.ui.component.GlassRow
+import dev.tsdroid.ui.component.GlassSection
+import dev.tsdroid.ui.component.GlassSectionBlock
+import dev.tsdroid.ui.component.GlassSlider
+import dev.tsdroid.ui.component.GlassSpinner
+import dev.tsdroid.ui.component.GlassSwitchRow
+import dev.tsdroid.ui.component.GlassValueLabel
 import dev.tsdroid.ui.component.SettingsCacheSizeHelper
 import dev.tsdroid.ui.component.WallpaperCacheManager
 import dev.tsdroid.ui.component.WallpaperExporter
 import dev.tsdroid.ui.component.rememberGlassBackdrop
+import dev.tsdroid.ui.icon.IconSize
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
+/**
+ * The settings tab, laid out like iOS Settings: grouped glass sections with a tinted icon badge on
+ * every row, a section title above and, where a setting needs explaining, a footer below — instead
+ * of long subtitles squeezed into the rows.
+ */
 @Composable
 fun SettingsPage(
     onNavigateToAbout: () -> Unit,
@@ -86,6 +132,7 @@ fun SettingsPage(
     val micGain by settingsStore.micGain.collectAsStateWithLifecycle(initialValue = 1.0f)
     val micMode by settingsStore.micMode.collectAsStateWithLifecycle(initialValue = MicMode.PTT)
     val vadThreshold by settingsStore.vadThresholdDb.collectAsStateWithLifecycle(initialValue = VadGate.DEFAULT_THRESHOLD_DB)
+    val backdrop = rememberGlassBackdrop(animeBackground)
 
     val languageOptions = listOf(
         "zh" to stringResource(R.string.language_simplified_chinese),
@@ -106,29 +153,23 @@ fun SettingsPage(
         GlassDialog(
             onDismissRequest = { pendingLanguageTag = null },
             title = stringResource(R.string.language_change_title),
-            wallpaper = rememberGlassBackdrop(animeBackground),
-            body = {
-                Text(
-                    text = stringResource(R.string.language_change_message, label),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            },
+            wallpaper = backdrop,
+            body = { DialogMessage(stringResource(R.string.language_change_message, label)) },
             dismissButton = {
-                TextButton(onClick = { pendingLanguageTag = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                GlassDialogButton(text = stringResource(R.string.cancel), onClick = { pendingLanguageTag = null })
             },
             confirmButton = {
-                TextButton(onClick = {
-                    scope.launch {
-                        settingsStore.setLanguage(languageTag)
-                        activity?.recreate()
-                    }
-                    pendingLanguageTag = null
-                }) {
-                    Text(stringResource(R.string.restart))
-                }
+                GlassDialogButton(
+                    text = stringResource(R.string.restart),
+                    primary = true,
+                    onClick = {
+                        scope.launch {
+                            settingsStore.setLanguage(languageTag)
+                            activity?.recreate()
+                        }
+                        pendingLanguageTag = null
+                    },
+                )
             },
         )
     }
@@ -137,7 +178,7 @@ fun SettingsPage(
         LogViewerDialog(onDismiss = { showLogViewer = false })
     }
 
-    // ── 身份导出/导入 ──
+    // ── Identity export / import ──
     val identityStore = remember { IdentityFileStore(context) }
     var identityUid by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -189,425 +230,356 @@ fun SettingsPage(
         }
     }
 
+    // The floating tab bar covers the bottom of the page: the last section has to be able to scroll
+    // clear of it, which the old page could not (its version line stayed hidden under the bar).
+    val bottomClearance = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 104.dp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = bottomClearance),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        // ── 外观 ──
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            wallpaper = rememberGlassBackdrop(animeBackground),
+        // ── Appearance ──
+        GlassSection(title = stringResource(R.string.section_appearance), wallpaper = backdrop) {
+            GlassSwitchRow(
+                title = stringResource(R.string.enable_floating_window),
+                icon = Solar.Window,
+                iconColor = BadgeColors.Indigo,
+                checked = enableFloatingWindow,
+                onCheckedChange = { enabled ->
+                    scope.launch { settingsStore.setEnableFloatingWindow(enabled) }
+                    if (enabled && !canDrawOverlays(context)) {
+                        // The window cannot appear without this, and only the system settings can
+                        // grant it — so say why, and open that page.
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.overlay_permission_needed),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${context.packageName}"),
+                            ),
+                        )
+                    }
+                },
+            )
+            GlassSwitchRow(
+                title = stringResource(R.string.anime_background),
+                icon = Solar.Palette,
+                iconColor = BadgeColors.Pink,
+                checked = animeBackground,
+                onCheckedChange = { scope.launch { settingsStore.setAnimeBackground(it) } },
+            )
+        }
+
+        // Wallpaper options only mean something while the wallpaper is on: their own group.
+        if (animeBackground) {
+            GlassSection(wallpaper = backdrop) {
+                CustomBackgroundRows(context, backdrop)
+                WallpaperCacheRows(context, backdrop)
+            }
+        }
+
+        // ── Audio ──
+        GlassSection(title = stringResource(R.string.section_audio), wallpaper = backdrop) {
+            // Speaker gain (0% = muted).
+            GlassSectionBlock {
+                var gainValue by remember(audioGain) { mutableFloatStateOf(audioGain) }
+                GlassValueLabel(
+                    label = stringResource(R.string.audio_gain),
+                    value = stringResource(R.string.gain_percent, (gainValue * 100).roundToInt()),
+                    icon = Solar.Speaker,
+                    iconColor = BadgeColors.Blue,
+                )
+                Spacer(Modifier.height(12.dp))
+                GlassSlider(
+                    value = gainValue,
+                    onValueChange = { gainValue = it },
+                    onValueChangeFinished = { scope.launch { settingsStore.setAudioGain(gainValue) } },
+                    valueRange = 0.0f..8.0f,
+                    steps = 31,
+                )
+            }
+            // Microphone gain (0% = mic off; above 100% a soft limiter prevents clipping).
+            GlassSectionBlock {
+                var micGainValue by remember(micGain) { mutableFloatStateOf(micGain) }
+                GlassValueLabel(
+                    label = stringResource(R.string.mic_gain),
+                    value = stringResource(R.string.gain_percent, (micGainValue * 100).roundToInt()),
+                    icon = Solar.Mic,
+                    iconColor = BadgeColors.Orange,
+                )
+                Spacer(Modifier.height(12.dp))
+                GlassSlider(
+                    value = micGainValue,
+                    onValueChange = { micGainValue = it },
+                    onValueChangeFinished = { scope.launch { settingsStore.setMicGain(micGainValue) } },
+                    valueRange = 0.0f..4.0f,
+                    steps = 15,
+                )
+            }
+            GlassSwitchRow(
+                title = stringResource(R.string.noise_suppression),
+                icon = Solar.Soundwave,
+                iconColor = BadgeColors.Teal,
+                checked = noiseSuppression,
+                onCheckedChange = { scope.launch { settingsStore.setNoiseSuppression(it) } },
+            )
+        }
+
+        // ── Microphone mode ──
+        // Three check rows instead of the old chip strip: the labels are long in French and Persian,
+        // and the chips ran off the edge of the card.
+        GlassSection(
+            title = stringResource(R.string.mic_mode),
+            footer = if (micMode == MicMode.VAD) stringResource(R.string.vad_threshold_hint) else null,
+            wallpaper = backdrop,
         ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                SettingsSectionTitle(stringResource(R.string.section_appearance))
-
-                // 悬浮窗
-                SettingsSwitchRow(
-                    label = stringResource(R.string.enable_floating_window),
-                    checked = enableFloatingWindow,
-                    onCheckedChange = { enabled ->
-                        scope.launch { settingsStore.setEnableFloatingWindow(enabled) }
-                        if (enabled && !canDrawOverlays(context)) {
-                            // The window cannot appear without this, and only the system settings can
-                            // grant it — so say why, and open that page. Previously the app asked for
-                            // it on the way to the background, where the prompt came out of nowhere.
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.overlay_permission_needed),
-                                Toast.LENGTH_LONG,
-                            ).show()
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:${context.packageName}"),
-                                ),
-                            )
-                        }
-                    },
-                )
-
-                // 动漫背景
-                SettingsSwitchRow(
-                    label = stringResource(R.string.anime_background),
-                    checked = animeBackground,
-                    onCheckedChange = { scope.launch { settingsStore.setAnimeBackground(it) } },
-                )
-
-                if (animeBackground) {
-                    // 自定义背景
-                    CustomBackgroundSection(context, rememberGlassBackdrop(animeBackground))
-
-                    // 壁纸缓存
-                    WallpaperCacheSection(context, rememberGlassBackdrop(animeBackground))
+            OptionRow(
+                label = stringResource(R.string.push_to_talk),
+                icon = Solar.HandShake,
+                iconColor = BadgeColors.Green,
+                selected = micMode == MicMode.PTT,
+                onClick = { scope.launch { settingsStore.setMicMode(MicMode.PTT) } },
+            )
+            OptionRow(
+                label = stringResource(R.string.mic_mode_vad),
+                icon = Solar.Soundwave,
+                iconColor = BadgeColors.Purple,
+                selected = micMode == MicMode.VAD,
+                onClick = { scope.launch { settingsStore.setMicMode(MicMode.VAD) } },
+            )
+            OptionRow(
+                label = stringResource(R.string.mic_mode_open),
+                icon = Solar.MicBold,
+                iconColor = BadgeColors.Orange,
+                selected = micMode == MicMode.OPEN,
+                onClick = { scope.launch { settingsStore.setMicMode(MicMode.OPEN) } },
+            )
+            if (micMode == MicMode.VAD) {
+                GlassSectionBlock {
+                    var thresholdValue by remember(vadThreshold) { mutableFloatStateOf(vadThreshold) }
+                    Text(
+                        text = stringResource(R.string.vad_threshold, thresholdValue.roundToInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    GlassSlider(
+                        value = thresholdValue,
+                        onValueChange = { thresholdValue = it },
+                        onValueChangeFinished = {
+                            scope.launch { settingsStore.setVadThresholdDb(thresholdValue) }
+                        },
+                        valueRange = -70f..-15f,
+                        steps = 54,
+                    )
                 }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
-        // ── 音频 ──
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            wallpaper = rememberGlassBackdrop(animeBackground),
+        // ── Identity ──
+        GlassSection(
+            title = stringResource(R.string.identity_section),
+            footer = stringResource(R.string.identity_warning),
+            wallpaper = backdrop,
         ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                SettingsSectionTitle(stringResource(R.string.section_audio))
+            GlassRow(
+                title = identityUid?.let { stringResource(R.string.identity_uid, it) }
+                    ?: stringResource(R.string.identity_uid_none),
+                icon = Solar.Key,
+                iconColor = BadgeColors.Yellow,
+            )
+            GlassRow(
+                title = stringResource(R.string.identity_export),
+                icon = Solar.Export,
+                iconColor = BadgeColors.Blue,
+                // Nothing to export before the first connection has generated an identity.
+                modifier = Modifier.alpha(if (identityUid != null) 1f else 0.4f),
+                onClick = if (identityUid != null) {
+                    { exportIdentityLauncher.launch("ts6droid_identity.ini") }
+                } else {
+                    null
+                },
+            )
+            GlassRow(
+                title = stringResource(R.string.identity_import),
+                icon = Solar.Import,
+                iconColor = BadgeColors.Green,
+                onClick = { importIdentityLauncher.launch(arrayOf("*/*")) },
+            )
+        }
 
-                // 扬声器音量增益（0% = 静音）
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    var gainValue by remember(audioGain) { mutableFloatStateOf(audioGain) }
-                    Text(
-                        text = "${stringResource(R.string.audio_gain)} : ${stringResource(R.string.gain_percent, (gainValue * 100).roundToInt())}",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Slider(
-                        value = gainValue,
-                        onValueChange = { gainValue = it },
-                        onValueChangeFinished = { scope.launch { settingsStore.setAudioGain(gainValue) } },
-                        valueRange = 0.0f..8.0f,
-                        steps = 31,
-                    )
-                }
+        // ── Chat ──
+        GlassSection(title = stringResource(R.string.section_chat), wallpaper = backdrop) {
+            GlassSwitchRow(
+                title = stringResource(R.string.auto_reconnect),
+                icon = Solar.Refresh,
+                iconColor = BadgeColors.Green,
+                checked = autoReconnect,
+                onCheckedChange = onAutoReconnectChange,
+            )
+            GlassSwitchRow(
+                title = stringResource(R.string.show_link_thumbnails),
+                icon = Solar.Link,
+                iconColor = BadgeColors.Blue,
+                checked = showLinkThumbnails,
+                onCheckedChange = { scope.launch { settingsStore.setShowLinkThumbnails(it) } },
+            )
+            GlassSwitchRow(
+                title = stringResource(R.string.auto_load_images),
+                icon = Solar.Gallery,
+                iconColor = BadgeColors.Purple,
+                checked = autoLoadImages,
+                onCheckedChange = { scope.launch { settingsStore.setAutoLoadImages(it) } },
+            )
+        }
 
-                // 麦克风增益（0% = 关麦；超过 100% 由软限幅防破音）
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    var micGainValue by remember(micGain) { mutableFloatStateOf(micGain) }
-                    Text(
-                        text = "${stringResource(R.string.mic_gain)} : ${stringResource(R.string.gain_percent, (micGainValue * 100).roundToInt())}",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Slider(
-                        value = micGainValue,
-                        onValueChange = { micGainValue = it },
-                        onValueChangeFinished = { scope.launch { settingsStore.setMicGain(micGainValue) } },
-                        valueRange = 0.0f..4.0f,
-                        steps = 15,
-                    )
-                }
-
-                // 麦克风降噪
-                SettingsSwitchRow(
-                    label = stringResource(R.string.noise_suppression),
-                    checked = noiseSuppression,
-                    onCheckedChange = { scope.launch { settingsStore.setNoiseSuppression(it) } },
-                )
-
-                // ── 麦克风模式：按住说话 / 语音激活 / 开放麦克风 ──
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text(
-                        text = stringResource(R.string.mic_mode),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
+        // ── More ──
+        GlassSection(title = stringResource(R.string.section_more), wallpaper = backdrop) {
+            // Language: the choices unfold in place instead of a DropdownMenu — a dropdown is a window
+            // of its own, with no wallpaper behind it to frost.
+            val chevronTurn by animateFloatAsState(if (languageMenuExpanded) 180f else 0f, label = "languageChevron")
+            GlassRow(
+                title = stringResource(R.string.language_change_title),
+                icon = Solar.Global,
+                iconColor = BadgeColors.Blue,
+                value = selectedLanguageLabel,
+                onClick = { languageMenuExpanded = !languageMenuExpanded },
+                trailing = {
+                    Icon(
+                        imageVector = Solar.ChevronDown,
+                        contentDescription = null,
+                        tint = LocalContentColor.current.copy(alpha = 0.35f),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = micMode == MicMode.PTT,
-                            onClick = { scope.launch { settingsStore.setMicMode(MicMode.PTT) } },
-                            label = { Text(stringResource(R.string.push_to_talk)) },
-                        )
-                        FilterChip(
-                            selected = micMode == MicMode.VAD,
-                            onClick = { scope.launch { settingsStore.setMicMode(MicMode.VAD) } },
-                            label = { Text(stringResource(R.string.mic_mode_vad)) },
-                        )
-                        FilterChip(
-                            selected = micMode == MicMode.OPEN,
-                            onClick = { scope.launch { settingsStore.setMicMode(MicMode.OPEN) } },
-                            label = { Text(stringResource(R.string.mic_mode_open)) },
-                        )
-                    }
-                    if (micMode == MicMode.VAD) {
-                        var thresholdValue by remember(vadThreshold) { mutableFloatStateOf(vadThreshold) }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.vad_threshold, thresholdValue.roundToInt()),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Slider(
-                            value = thresholdValue,
-                            onValueChange = { thresholdValue = it },
-                            onValueChangeFinished = {
-                                scope.launch { settingsStore.setVadThresholdDb(thresholdValue) }
-                            },
-                            valueRange = -70f..-15f,
-                            steps = 54,
-                        )
-                        Text(
-                            text = stringResource(R.string.vad_threshold_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        // ── 身份 ──
-        // Same frosted surface as the other groups: this card arrived with the
-        // identity export/import feature and was still a plain Material Card,
-        // which is the one place the settings page did not match.
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            wallpaper = rememberGlassBackdrop(animeBackground),
-        ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                SettingsSectionTitle(stringResource(R.string.identity_section))
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text(
-                        text = identityUid?.let { stringResource(R.string.identity_uid, it) }
-                            ?: stringResource(R.string.identity_uid_none),
-                        style = MaterialTheme.typography.bodySmall,
+                            .size(IconSize.Small)
+                            .rotate(chevronTurn),
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(
-                            onClick = { exportIdentityLauncher.launch("ts6droid_identity.ini") },
-                            enabled = identityUid != null,
-                        ) {
-                            Text(stringResource(R.string.identity_export))
-                        }
-                        OutlinedButton(onClick = { importIdentityLauncher.launch(arrayOf("*/*")) }) {
-                            Text(stringResource(R.string.identity_import))
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.identity_warning),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                },
+            )
+            if (languageMenuExpanded) {
+                languageOptions.forEach { (tag, label) ->
+                    OptionRow(
+                        label = label,
+                        selected = tag == selectedLanguageTag,
+                        onClick = {
+                            languageMenuExpanded = false
+                            if (tag != selectedLanguageTag) pendingLanguageTag = tag
+                        },
                     )
                 }
             }
+            UpdateCheckRow(context, backdrop)
+            GlassRow(
+                title = stringResource(R.string.about_software),
+                icon = Solar.Info,
+                iconColor = BadgeColors.Gray,
+                onClick = onNavigateToAbout,
+            )
         }
 
-        Spacer(Modifier.height(12.dp))
+        // Background running: battery-optimisation exemption, so recording and networking survive.
+        GlassSection(footer = stringResource(R.string.battery_optimization_desc), wallpaper = backdrop) {
+            BatteryOptimizationRow(context)
+        }
 
-        // ── 聊天 ──
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            wallpaper = rememberGlassBackdrop(animeBackground),
-        ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                SettingsSectionTitle(stringResource(R.string.section_chat))
+        // App details (auto-start / background running switches on vendor ROMs).
+        GlassSection(footer = stringResource(R.string.app_details_settings_desc), wallpaper = backdrop) {
+            GlassRow(
+                title = stringResource(R.string.app_details_settings),
+                icon = Solar.Smartphone,
+                iconColor = BadgeColors.Gray,
+                onClick = { openAppDetailsSettings(context) },
+            )
+        }
 
-                SettingsSwitchRow(
-                    label = stringResource(R.string.auto_reconnect),
-                    checked = autoReconnect,
-                    onCheckedChange = onAutoReconnectChange,
-                )
-                SettingsSwitchRow(
-                    label = stringResource(R.string.show_link_thumbnails),
-                    checked = showLinkThumbnails,
-                    onCheckedChange = { scope.launch { settingsStore.setShowLinkThumbnails(it) } },
-                )
-                SettingsSwitchRow(
-                    label = stringResource(R.string.auto_load_images),
-                    checked = autoLoadImages,
-                    onCheckedChange = { scope.launch { settingsStore.setAutoLoadImages(it) } },
-                )
+        // Diagnostic log — reads this process's own logcat, so it also covers the native tslib output.
+        GlassSection(footer = stringResource(R.string.diag_log_hint), wallpaper = backdrop) {
+            GlassRow(
+                title = stringResource(R.string.diag_log_title),
+                icon = Solar.Bug,
+                iconColor = BadgeColors.Red,
+                onClick = { showLogViewer = true },
+            )
+        }
+
+        val versionName = remember {
+            try {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+            } catch (_: Exception) {
+                ""
             }
         }
-
-        Spacer(Modifier.height(12.dp))
-
-        // ── 更多 ──
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            wallpaper = rememberGlassBackdrop(animeBackground),
-        ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                SettingsSectionTitle(stringResource(R.string.section_more))
-
-                // 语言切换：就地展开选项，而不是弹 DropdownMenu —— 下拉菜单是独立窗口，背后没有
-                // 壁纸可模糊；三个固定选项铺开在卡片上也更好点。
-                SettingsClickableRow(
-                    label = stringResource(R.string.language_change_title),
-                    onClick = { languageMenuExpanded = !languageMenuExpanded },
-                    trailing = {
-                        Text(
-                            text = selectedLanguageLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = LocalContentColor.current.copy(alpha = 0.72f),
-                        )
-                    },
-                )
-                if (languageMenuExpanded) {
-                    languageOptions.forEach { (tag, label) ->
-                        LanguageOptionRow(
-                            label = label,
-                            selected = tag == selectedLanguageTag,
-                            onClick = {
-                                languageMenuExpanded = false
-                                pendingLanguageTag = tag
-                            },
-                        )
-                    }
-                }
-
-                // 检查更新
-                UpdateCheckRow(context, rememberGlassBackdrop(animeBackground))
-
-                // 后台运行：电池优化白名单（避免系统限制后台录音与网络）
-                BatteryOptimizationRow(context)
-
-                // 应用详情（自启动 / 后台运行，国产 ROM 专用开关）
-                SettingsClickableRow(
-                    label = stringResource(R.string.app_details_settings),
-                    subtitle = stringResource(R.string.app_details_settings_desc),
-                    onClick = { openAppDetailsSettings(context) },
-                )
-
-                // 诊断日志 — reads this process's own logcat, so it also covers
-                // the native tslib output; the viewer handles refresh itself.
-                SettingsClickableRow(
-                    label = stringResource(R.string.diag_log_title),
-                    subtitle = stringResource(R.string.diag_log_hint),
-                    onClick = { showLogViewer = true },
-                )
-
-                // 关于软件 — last row of the page, where a footer item belongs.
-                SettingsClickableRow(
-                    label = stringResource(R.string.about_software),
-                    onClick = onNavigateToAbout,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(32.dp))
-
-        // 版本号
-        val versionName = try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
-        } catch (_: Exception) { "" }
         Text(
             text = "TS6 Droid v$versionName",
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.72f),
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+            color = LocalContentColor.current.copy(alpha = 0.55f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
-// ── 可复用组件 ──
+// ── Building blocks ──
 
+/** The message line of a confirmation dialog. */
 @Composable
-private fun SettingsSectionTitle(text: String) {
+private fun DialogMessage(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
-        // Derive from the glass backdrop instead of assuming a light surface: `primary` on a
-        // light wallpaper washed the section labels out until they were barely readable.
-        color = LocalContentColor.current.copy(alpha = 0.75f),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalContentColor.current.copy(alpha = 0.72f),
+        modifier = Modifier.padding(top = 8.dp),
     )
 }
 
-@Composable
-private fun SettingsSwitchRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
-private fun SettingsClickableRow(
-    label: String,
-    subtitle: String? = null,
-    onClick: () -> Unit = {},
-    trailing: @Composable RowScope.() -> Unit = {
-        Icon(
-            Icons.AutoMirrored.Filled.NavigateNext,
-            null,
-            tint = LocalContentColor.current.copy(alpha = 0.6f),
-        )
-    },
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.72f),
-                )
-            }
-        }
-        trailing()
-    }
-}
-
 /**
- * One language choice, unfolded under the "语言切换" row.
- *
- * Drawn as part of the card so it is frosted like everything else on it — a `DropdownMenu` would be
- * a window of its own, with no wallpaper behind it to blur.
+ * One choice of a single-choice list (a language, a microphone mode): its label, and a check mark
+ * in the accent colour on the chosen one. Without an [icon] the label is indented to line up with
+ * the titles of the badge rows around it.
  */
 @Composable
-private fun LanguageOptionRow(
+private fun OptionRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    icon: ImageVector? = null,
+    iconColor: Color = Glisse.colors.fill,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            // Indented one step further than the row it belongs to, so the choice reads as a
-            // sub-item rather than as another setting.
-            .padding(start = 32.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .defaultMinSize(minHeight = if (icon != null) 54.dp else 46.dp)
+            .padding(start = if (icon != null) 14.dp else 58.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            GlassIconBadge(icon, iconColor)
+            Spacer(Modifier.width(14.dp))
+        }
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (selected) MaterialTheme.colorScheme.primary
-            else LocalContentColor.current.copy(alpha = 0.85f),
+            style = if (icon != null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+            color = LocalContentColor.current.copy(alpha = if (selected || icon != null) 1f else 0.85f),
             modifier = Modifier.weight(1f),
         )
         if (selected) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = Solar.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                tint = Glisse.colors.fill,
+                modifier = Modifier.size(IconSize.Small),
             )
         }
     }
 }
 
-// ── 后台运行相关（电池优化 / 应用详情） ──
+// ── Background running (battery optimisation / app details) ──
 
 /** Whether the app may draw over other apps, i.e. whether the floating window can appear at all. */
 private fun canDrawOverlays(context: Context): Boolean =
@@ -672,22 +644,20 @@ private fun BatteryOptimizationRow(context: Context) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // The state is on the subtitle; the row itself keeps the same trailing chevron as every other
-    // navigable row, instead of a second label competing with it.
-    SettingsClickableRow(
-        label = stringResource(R.string.battery_optimization),
-        subtitle = stringResource(
-            if (ignoring) R.string.battery_optimization_allowed
-            else R.string.battery_optimization_desc
-        ),
+    // The explanation is the section footer; the row shows only the current state, as a value.
+    GlassRow(
+        title = stringResource(R.string.battery_optimization),
+        icon = Solar.Battery,
+        iconColor = BadgeColors.Green,
+        value = if (ignoring) stringResource(R.string.battery_optimization_allowed) else null,
         onClick = { requestIgnoreBatteryOptimizations(context) },
     )
 }
 
-// ── 自定义背景区 ──
+// ── Custom background ──
 
 @Composable
-private fun CustomBackgroundSection(context: Context, wallpaper: ImageBitmap?) {
+private fun CustomBackgroundRows(context: Context, wallpaper: ImageBitmap?) {
     val scope = rememberCoroutineScope()
     var showCropScreen by remember { mutableStateOf(false) }
     var cropBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
@@ -727,8 +697,8 @@ private fun CustomBackgroundSection(context: Context, wallpaper: ImageBitmap?) {
                     val success = dev.tsdroid.background.CustomBackgroundManager.cropAndSave(context, cropBitmap!!, left, top, right, bottom)
                     if (success) {
                         hasCustom = true
-                        // Decoding the freshly written file happens off the main thread now, so the
-                        // new background appears a frame later instead of stalling this one.
+                        // Decoding the freshly written file happens off the main thread, so the new
+                        // background appears a frame later instead of stalling this one.
                         scope.launch {
                             dev.tsdroid.ui.component.AnimeWallpaperState.refreshCustomBackground(context)
                         }
@@ -752,67 +722,52 @@ private fun CustomBackgroundSection(context: Context, wallpaper: ImageBitmap?) {
             onDismissRequest = { showDeleteConfirm = false },
             title = stringResource(R.string.custom_bg_delete),
             wallpaper = wallpaper,
-            body = {
-                Text(
-                    text = stringResource(R.string.custom_bg_delete_confirm),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            },
+            body = { DialogMessage(stringResource(R.string.custom_bg_delete_confirm)) },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                GlassDialogButton(text = stringResource(R.string.cancel), onClick = { showDeleteConfirm = false })
             },
             confirmButton = {
-                TextButton(onClick = {
-                    dev.tsdroid.background.CustomBackgroundManager.deleteBackground(context)
-                    hasCustom = false
-                    showDeleteConfirm = false
-                    // Drops the deleted image from memory too: it is no longer on disk, so the state
-                    // has to fall back to the online wallpaper instead of painting it until restart.
-                    scope.launch {
-                        dev.tsdroid.ui.component.AnimeWallpaperState.refreshCustomBackground(context)
-                    }
-                }) {
-                    Text(stringResource(R.string.confirm), color = MaterialTheme.colorScheme.error)
-                }
+                GlassDialogButton(
+                    text = stringResource(R.string.confirm),
+                    primary = true,
+                    destructive = true,
+                    onClick = {
+                        dev.tsdroid.background.CustomBackgroundManager.deleteBackground(context)
+                        hasCustom = false
+                        showDeleteConfirm = false
+                        // Drops the deleted image from memory too: it is no longer on disk, so the
+                        // state falls back to the online wallpaper instead of painting it until restart.
+                        scope.launch {
+                            dev.tsdroid.ui.component.AnimeWallpaperState.refreshCustomBackground(context)
+                        }
+                    },
+                )
             },
         )
     }
 
-    Text(
-        text = stringResource(R.string.custom_bg_title),
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 2.dp),
+    GlassRow(
+        title = stringResource(R.string.custom_bg_upload),
+        subtitle = stringResource(if (hasCustom) R.string.custom_bg_active else R.string.custom_bg_inactive),
+        icon = Solar.Crop,
+        iconColor = BadgeColors.Purple,
+        onClick = { galleryLauncher.launch("image/*") },
     )
-    Text(
-        text = if (hasCustom) stringResource(R.string.custom_bg_active) else stringResource(R.string.custom_bg_inactive),
-        style = MaterialTheme.typography.bodySmall,
-        color = if (hasCustom) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Button(onClick = { galleryLauncher.launch("image/*") }, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.custom_bg_upload))
-        }
-        if (hasCustom) {
-            OutlinedButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.custom_bg_delete), color = MaterialTheme.colorScheme.error)
-            }
-        }
+    if (hasCustom) {
+        GlassRow(
+            title = stringResource(R.string.custom_bg_delete),
+            icon = Solar.Trash,
+            destructive = true,
+            showChevron = false,
+            onClick = { showDeleteConfirm = true },
+        )
     }
 }
 
-// ── 壁纸缓存区 ──
+// ── Wallpaper cache ──
 
 @Composable
-private fun WallpaperCacheSection(context: Context, wallpaper: ImageBitmap?) {
+private fun WallpaperCacheRows(context: Context, wallpaper: ImageBitmap?) {
     val cacheSizeMB = remember { mutableFloatStateOf(WallpaperCacheManager.getCacheSizeMB()) }
     val cacheCount = remember { mutableIntStateOf(WallpaperCacheManager.getCachedFilesCount()) }
     val maxSize = remember { mutableLongStateOf(SettingsCacheSizeHelper.getMaxCacheSize(context)) }
@@ -824,27 +779,22 @@ private fun WallpaperCacheSection(context: Context, wallpaper: ImageBitmap?) {
             onDismissRequest = { showClearConfirm = false },
             title = stringResource(R.string.wallpaper_clear_cache),
             wallpaper = wallpaper,
-            body = {
-                Text(
-                    text = stringResource(R.string.wallpaper_clear_cache_confirm),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            },
+            body = { DialogMessage(stringResource(R.string.wallpaper_clear_cache_confirm)) },
             dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                GlassDialogButton(text = stringResource(R.string.cancel), onClick = { showClearConfirm = false })
             },
             confirmButton = {
-                TextButton(onClick = {
-                    WallpaperCacheManager.clearCache()
-                    cacheSizeMB.floatValue = 0f
-                    cacheCount.intValue = 0
-                    showClearConfirm = false
-                }) {
-                    Text(stringResource(R.string.confirm), color = MaterialTheme.colorScheme.error)
-                }
+                GlassDialogButton(
+                    text = stringResource(R.string.confirm),
+                    primary = true,
+                    destructive = true,
+                    onClick = {
+                        WallpaperCacheManager.clearCache()
+                        cacheSizeMB.floatValue = 0f
+                        cacheCount.intValue = 0
+                        showClearConfirm = false
+                    },
+                )
             },
         )
     }
@@ -874,16 +824,12 @@ private fun WallpaperCacheSection(context: Context, wallpaper: ImageBitmap?) {
             wallpaper = wallpaper,
             body = {
                 if (cachedFiles.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.wallpaper_cache_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
+                    DialogMessage(stringResource(R.string.wallpaper_cache_empty))
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         // A grid needs a bounded height inside the dialog's column.
                         modifier = Modifier
                             .fillMaxWidth()
@@ -895,58 +841,62 @@ private fun WallpaperCacheSection(context: Context, wallpaper: ImageBitmap?) {
                             Box(
                                 modifier = Modifier
                                     .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.medium)
+                                    .clip(RoundedCornerShape(14.dp))
                                     // Tapping an image saves it to the gallery; deleting is the
-                                    // explicit ✕, so a thumbnail can no longer be thrown away by a
-                                    // stray tap.
+                                    // explicit ✕, so a stray tap can no longer throw one away.
                                     .clickable { export(listOf(file)) },
                             ) {
                                 AsyncImage(model = file, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                Icon(Icons.Default.Download, stringResource(R.string.wallpaper_export),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(22.dp)
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.75f), CircleShape).padding(3.dp))
-                                Icon(Icons.Default.Close, stringResource(R.string.remove),
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp)
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.75f), CircleShape).padding(3.dp)
-                                        .clickable {
-                                            WallpaperCacheManager.deleteFile(file)
-                                            cachedFiles.removeAt(index)
-                                            cacheSizeMB.floatValue = WallpaperCacheManager.getCacheSizeMB()
-                                            cacheCount.intValue = WallpaperCacheManager.getCachedFilesCount()
-                                        })
+                                ThumbnailBadge(
+                                    icon = Solar.Download,
+                                    contentDescription = stringResource(R.string.wallpaper_export),
+                                    tint = Glisse.colors.fill,
+                                    modifier = Modifier.align(Alignment.BottomStart),
+                                )
+                                ThumbnailBadge(
+                                    icon = Solar.X,
+                                    contentDescription = stringResource(R.string.remove),
+                                    tint = Glisse.colors.destructive,
+                                    modifier = Modifier.align(Alignment.TopEnd),
+                                    onClick = {
+                                        WallpaperCacheManager.deleteFile(file)
+                                        cachedFiles.removeAt(index)
+                                        cacheSizeMB.floatValue = WallpaperCacheManager.getCacheSizeMB()
+                                        cacheCount.intValue = WallpaperCacheManager.getCachedFilesCount()
+                                    },
+                                )
                             }
                         }
                     }
                 }
             },
-            dismissButton = {
-                if (cachedFiles.isNotEmpty()) {
-                    TextButton(onClick = { export(cachedFiles.toList()) }) {
-                        Text(stringResource(R.string.wallpaper_export_all))
-                    }
+            dismissButton = if (cachedFiles.isNotEmpty()) {
+                {
+                    GlassDialogButton(
+                        text = stringResource(R.string.wallpaper_export_all),
+                        onClick = { export(cachedFiles.toList()) },
+                    )
                 }
+            } else {
+                null
             },
             confirmButton = {
-                TextButton(onClick = { showCacheViewer = false }) { Text(stringResource(R.string.close)) }
+                GlassDialogButton(text = stringResource(R.string.close), primary = true, onClick = { showCacheViewer = false })
             },
         )
     }
 
-    Text(
-        text = stringResource(R.string.wallpaper_cache_size, String.format("%.1f", cacheSizeMB.floatValue), cacheCount.intValue),
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalContentColor.current.copy(alpha = 0.72f),
-        modifier = Modifier.padding(start = 16.dp, top = 8.dp),
-    )
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Text(
-            text = stringResource(R.string.wallpaper_max_cache, maxSize.longValue),
-            style = MaterialTheme.typography.labelSmall,
-            color = LocalContentColor.current.copy(alpha = 0.72f),
-        )
-        Slider(
+    GlassSectionBlock {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlassIconBadge(Solar.Database, BadgeColors.Teal)
+            Spacer(Modifier.width(14.dp))
+            Text(
+                text = stringResource(R.string.wallpaper_max_cache, maxSize.longValue),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        GlassSlider(
             value = maxSize.longValue.toFloat(),
             onValueChange = { maxSize.longValue = it.toLong() },
             onValueChangeFinished = { SettingsCacheSizeHelper.setMaxCacheSize(context, maxSize.longValue) },
@@ -954,20 +904,45 @@ private fun WallpaperCacheSection(context: Context, wallpaper: ImageBitmap?) {
             steps = 48,
         )
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    GlassRow(
+        title = stringResource(R.string.wallpaper_view_cache),
+        subtitle = stringResource(R.string.wallpaper_cache_size, String.format("%.1f", cacheSizeMB.floatValue), cacheCount.intValue),
+        icon = Solar.GalleryWide,
+        iconColor = BadgeColors.Cyan,
+        onClick = { showCacheViewer = true },
+    )
+    GlassRow(
+        title = stringResource(R.string.wallpaper_clear_cache),
+        icon = Solar.Trash,
+        destructive = true,
+        showChevron = false,
+        onClick = { showClearConfirm = true },
+    )
+}
+
+/** A small round glass chip on a wallpaper thumbnail, holding one action icon. */
+@Composable
+private fun ThumbnailBadge(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    Box(
+        modifier = modifier
+            .padding(4.dp)
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(Glisse.colors.field.copy(alpha = 0.85f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
     ) {
-        OutlinedButton(onClick = { showCacheViewer = true }, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.wallpaper_view_cache))
-        }
-        OutlinedButton(onClick = { showClearConfirm = true }, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.wallpaper_clear_cache), color = MaterialTheme.colorScheme.error)
-        }
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(IconSize.Small))
     }
 }
 
-// ── 检查更新 ──
+// ── Update check ──
 
 @Composable
 private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
@@ -1000,19 +975,19 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                     if (isDownloading) {
                         if (downloadProgress >= 0f) {
                             Text("${stringResource(R.string.update_downloading)} ${(downloadProgress * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(10.dp))
+                            GlassProgress(progress = downloadProgress, modifier = Modifier.fillMaxWidth())
                         } else {
-                            // Total size unknown (chunked transfer) — indeterminate progress
+                            // Total size unknown (chunked transfer) — indeterminate progress.
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(8.dp))
+                                GlassSpinner(size = 18.dp)
+                                Spacer(Modifier.width(10.dp))
                                 Text(stringResource(R.string.update_downloading), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                         downloadError?.let {
                             Spacer(Modifier.height(8.dp))
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = Glisse.colors.destructive)
                         }
                     } else {
                         val changelog = updateInfo!!.changelog
@@ -1031,38 +1006,47 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showUpdateDialog = false }) { Text(stringResource(R.string.update_later)) }
+                GlassDialogButton(text = stringResource(R.string.update_later), onClick = { showUpdateDialog = false })
             },
-            confirmButton = {
-                if (!isDownloading) {
-                    FilledTonalButton(onClick = {
-                        isDownloading = true
-                        downloadError = null
-                        downloadProgress = 0f
-                        scope.launch {
-                            dev.tsdroid.update.InAppUpdater.downloadAndInstall(
-                                context = context,
-                                downloadUrl = updateInfo!!.downloadUrl,
-                                onProgress = { progress ->
-                                    downloadProgress = progress.progress
-                                    if (progress.state == dev.tsdroid.update.InAppUpdater.DownloadState.FAILED) {
-                                        downloadError = progress.error
-                                        isDownloading = false
-                                    } else if (progress.state == dev.tsdroid.update.InAppUpdater.DownloadState.DONE) {
-                                        showUpdateDialog = false
+            confirmButton = if (!isDownloading) {
+                {
+                    GlassDialogButton(
+                        text = stringResource(R.string.update_download),
+                        primary = true,
+                        onClick = {
+                            isDownloading = true
+                            downloadError = null
+                            downloadProgress = 0f
+                            scope.launch {
+                                dev.tsdroid.update.InAppUpdater.downloadAndInstall(
+                                    context = context,
+                                    downloadUrl = updateInfo!!.downloadUrl,
+                                    onProgress = { progress ->
+                                        downloadProgress = progress.progress
+                                        if (progress.state == dev.tsdroid.update.InAppUpdater.DownloadState.FAILED) {
+                                            downloadError = progress.error
+                                            isDownloading = false
+                                        } else if (progress.state == dev.tsdroid.update.InAppUpdater.DownloadState.DONE) {
+                                            showUpdateDialog = false
+                                        }
                                     }
-                                }
-                            )
-                            isDownloading = false
-                        }
-                    }) { Text(stringResource(R.string.update_download)) }
+                                )
+                                isDownloading = false
+                            }
+                        },
+                    )
                 }
+            } else {
+                null
             },
         )
     }
 
-    SettingsClickableRow(
-        label = stringResource(R.string.update_check),
+    val g = Glisse.colors
+    GlassRow(
+        title = stringResource(R.string.update_check),
+        icon = Solar.CloudDownload,
+        iconColor = BadgeColors.Teal,
         onClick = {
             if (!isCheckingUpdate) {
                 isCheckingUpdate = true; isLatestVersion = false; updateInfo = null; updateError = null
@@ -1076,14 +1060,33 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                 }
             }
         },
-        trailing = {
-            when {
-                isCheckingUpdate -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                updateInfo != null -> Text(stringResource(R.string.update_found), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                updateError != null -> Text(updateError!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                isLatestVersion -> Text(stringResource(R.string.update_already_latest), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> {}
+        trailing = when {
+            isCheckingUpdate -> {
+                { GlassSpinner(size = 18.dp) }
             }
+            updateInfo != null -> {
+                { StatusText(stringResource(R.string.update_found), g.fill) }
+            }
+            updateError != null -> {
+                { StatusText(updateError!!, g.destructive) }
+            }
+            isLatestVersion -> {
+                { StatusText(stringResource(R.string.update_already_latest), LocalContentColor.current.copy(alpha = 0.6f)) }
+            }
+            else -> null
         },
     )
 }
+
+/** The short state shown at the end of the update row. */
+@Composable
+private fun StatusText(text: String, color: Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        maxLines = 2,
+        modifier = Modifier.widthIn(max = 160.dp),
+    )
+}
+
