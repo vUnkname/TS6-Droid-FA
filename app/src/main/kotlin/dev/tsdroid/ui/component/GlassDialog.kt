@@ -35,7 +35,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,15 +61,20 @@ import kotlin.math.roundToInt
  */
 @Stable
 class GlassOverlayHostState {
-    internal var content: (@Composable () -> Unit)? by mutableStateOf(null)
-        private set
+    /**
+     * Open overlays, bottom first. A stack rather than one slot: a dialog opened from inside a sheet
+     * (the channel picker over the connection sheet) must cover the sheet, and closing it must give
+     * the sheet back instead of clearing the screen.
+     */
+    internal val entries = mutableStateListOf<Pair<Any, @Composable () -> Unit>>()
 
-    internal fun show(block: @Composable () -> Unit) {
-        content = block
+    internal fun show(key: Any, block: @Composable () -> Unit) {
+        val index = entries.indexOfFirst { it.first === key }
+        if (index >= 0) entries[index] = key to block else entries.add(key to block)
     }
 
-    internal fun clear() {
-        content = null
+    internal fun clear(key: Any) {
+        entries.removeAll { it.first === key }
     }
 }
 
@@ -90,7 +97,7 @@ val LocalGlassOverlayHost = compositionLocalOf<GlassOverlayHostState?> { null }
  */
 @Composable
 fun GlassOverlayHost(state: GlassOverlayHostState) {
-    state.content?.invoke()
+    state.entries.forEach { (entryKey, block) -> key(entryKey) { block() } }
 }
 
 /**
@@ -137,8 +144,9 @@ fun GlassDialog(
 
     // Hand this dialog to the screen's slot, and drop it again when the dialog leaves the composition.
     // The lambda keeps its identity while its captures are stable, so this does not churn the host.
+    val overlayKey = remember { Any() }
     SideEffect {
-        host.show {
+        host.show(overlayKey) {
             GlassDialogPanel(
                 onDismissRequest = onDismissRequest,
                 title = title,
@@ -152,7 +160,7 @@ fun GlassDialog(
             )
         }
     }
-    DisposableEffect(host) { onDispose { host.clear() } }
+    DisposableEffect(host) { onDispose { host.clear(overlayKey) } }
 }
 
 @Composable
@@ -268,12 +276,13 @@ fun GlassBottomSheet(
         return
     }
 
+    val overlayKey = remember { Any() }
     SideEffect {
-        host.show {
+        host.show(overlayKey) {
             GlassBottomSheetPanel(onDismissRequest, wallpaper, modifier, zIndex, body)
         }
     }
-    DisposableEffect(host) { onDispose { host.clear() } }
+    DisposableEffect(host) { onDispose { host.clear(overlayKey) } }
 }
 
 @Composable
