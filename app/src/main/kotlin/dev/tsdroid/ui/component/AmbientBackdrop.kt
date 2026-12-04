@@ -28,13 +28,15 @@ import kotlin.math.roundToInt
  * The bitmap a surface samples for its frosted backdrop.
  *
  * Returns the wallpaper that is actually painted behind the panes: the surfaces blur it once into a
- * shared frosted copy and composite a milky veil on top — the "milk glass" look. `null` when the
- * wallpaper is switched off, because there is then nothing behind the panes to soften.
+ * shared frosted copy and tint it with the glass colour. With the online/custom wallpaper switched
+ * off — or not decoded yet — that is the built-in [GlisseWallpaper], which [AnimeBackground] paints
+ * in the same case, so a pane always has something real behind it to frost.
  */
 @Composable
-@Suppress("UNUSED_PARAMETER")
-fun rememberGlassBackdrop(wallpaperEnabled: Boolean): ImageBitmap? =
-    if (wallpaperEnabled) AnimeWallpaperState.activeBitmap else null
+fun rememberGlassBackdrop(wallpaperEnabled: Boolean): ImageBitmap? {
+    val fallback = GlisseWallpaper.bitmap(androidx.compose.foundation.isSystemInDarkTheme())
+    return if (wallpaperEnabled) AnimeWallpaperState.activeBitmap ?: fallback else fallback
+}
 
 /**
  * A blurred copy of the wallpaper, ready to be drawn behind a pane, together with the mean

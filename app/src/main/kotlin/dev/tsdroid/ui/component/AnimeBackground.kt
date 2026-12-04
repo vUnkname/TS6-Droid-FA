@@ -221,6 +221,14 @@ object AnimeWallpaperState {
 
 @Composable
 fun AnimeBackground(enabled: Boolean) {
+    // The built-in colour field is always underneath: it is what the glass frosts while the user's
+    // wallpaper is off, still downloading, or failed to load (see GlisseWallpaper).
+    Image(
+        bitmap = GlisseWallpaper.bitmap(androidx.compose.foundation.isSystemInDarkTheme()),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+    )
     if (!enabled) return
 
     val context = LocalContext.current
