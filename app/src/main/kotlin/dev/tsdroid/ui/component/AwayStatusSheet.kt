@@ -1,24 +1,22 @@
 package dev.tsdroid.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,20 +27,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.tsdroid.data.AwayStatus
 import dev.tsdroid.han.R
-import dev.tsdroid.ui.icon.AppIcons
+import dev.tsdroid.ui.icon.IconSize
+import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Glisse
 
 /** Longest away message the sheet accepts; nobody reads a novel next to a name. */
 const val AWAY_MESSAGE_MAX_LENGTH = 100
 
-/** Colour of one status: green online, amber away, red do-not-disturb. */
+/** Colour of one status: green online, amber away, red do-not-disturb — the palette's own. */
+@Composable
 fun awayStatusColor(status: AwayStatus): Color = when (status) {
-    AwayStatus.ONLINE -> Color(0xFF4CAF50)
-    AwayStatus.AWAY -> Color(0xFFFFB300)
-    AwayStatus.DND -> Color(0xFFE53935)
+    AwayStatus.ONLINE -> Glisse.colors.on
+    AwayStatus.AWAY -> Glisse.colors.warning
+    AwayStatus.DND -> Glisse.colors.destructive
 }
 
 /**
@@ -62,22 +65,20 @@ fun AwayStatusSheet(
     wallpaper: ImageBitmap? = null,
 ) {
     GlassBottomSheet(onDismissRequest = onDismiss, wallpaper = wallpaper) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(
-                imageVector = if (status == AwayStatus.DND) {
-                    AppIcons.DoNotDisturb
-                } else {
-                    AppIcons.Away
-                },
+                imageVector = if (status == AwayStatus.DND) Solar.MinusCircleBold else Solar.MoonBold,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(IconSize.Medium),
                 tint = awayStatusColor(status),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.away_status_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -85,33 +86,40 @@ fun AwayStatusSheet(
         Text(
             text = stringResource(R.string.away_status_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LocalContentColor.current.copy(alpha = 0.6f),
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
         )
 
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        Spacer(Modifier.height(16.dp))
 
-        AwayStatus.values().forEach { entry ->
-            StatusRow(entry = entry, selected = entry == status, onClick = { onSelect(entry) })
+        // Separators start at the text, past the colour dot.
+        SheetInsetGroup(separatorInset = 38.dp) {
+            AwayStatus.values().forEach { entry ->
+                StatusRow(entry = entry, selected = entry == status, onClick = { onSelect(entry) })
+            }
         }
 
         if (status != AwayStatus.ONLINE) {
+            Spacer(Modifier.height(16.dp))
             // Draft state: `clientupdate` goes out once per edit, not per key.
             var draft by remember(status, message) { mutableStateOf(message) }
-            OutlinedTextField(
+            GlassTextField(
                 value = draft,
                 onValueChange = { draft = it.take(AWAY_MESSAGE_MAX_LENGTH) },
-                label = { Text(stringResource(R.string.away_message_label)) },
-                placeholder = { Text(status.defaultMessage.orEmpty()) },
-                singleLine = true,
+                label = stringResource(R.string.away_message_label),
+                placeholder = status.defaultMessage.orEmpty(),
+                imeAction = ImeAction.Done,
                 modifier = Modifier.fillMaxWidth(),
-                trailingIcon = {
-                    TextButton(onClick = {
-                        onMessageChange(draft)
-                        onDismiss()
-                    }) {
-                        Text(stringResource(R.string.away_message_save))
-                    }
+                trailing = {
+                    GlassButton(
+                        onClick = {
+                            onMessageChange(draft)
+                            onDismiss()
+                        },
+                        text = stringResource(R.string.away_message_save),
+                        variant = GlassButtonVariant.Plain,
+                        size = GlassControlSize.Small,
+                    )
                 },
             )
         }
@@ -123,8 +131,9 @@ private fun StatusRow(entry: AwayStatus, selected: Boolean, onClick: () -> Unit)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -132,20 +141,31 @@ private fun StatusRow(entry: AwayStatus, selected: Boolean, onClick: () -> Unit)
                 .size(10.dp)
                 .background(awayStatusColor(entry), CircleShape),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(entry.titleRes()),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             )
             Text(
                 text = stringResource(entry.descriptionRes()),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LocalContentColor.current.copy(alpha = 0.6f),
+                modifier = Modifier.padding(top = 1.dp),
             )
         }
-        RadioButton(selected = selected, onClick = onClick)
+        // iOS marks the chosen option of a list with a check, not a radio button.
+        Box(modifier = Modifier.padding(start = 10.dp).size(IconSize.Medium)) {
+            if (selected) {
+                Icon(
+                    imageVector = Solar.Check,
+                    contentDescription = null,
+                    tint = Glisse.colors.fill,
+                    modifier = Modifier.size(IconSize.Medium),
+                )
+            }
+        }
     }
 }
 

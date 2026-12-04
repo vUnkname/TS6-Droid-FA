@@ -1,23 +1,20 @@
 package dev.tsdroid.ui.component
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tsdroid.han.R
 import dev.tslib.ServerInfo
@@ -41,87 +38,69 @@ fun ServerInfoSheet(
         title = stringResource(R.string.server_info),
         wallpaper = wallpaper,
         body = {
+            // Bounded, so a long welcome message scrolls inside the alert instead of pushing the
+            // close button off the screen.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .heightIn(max = 440.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (info == null) {
                     Text(
                         text = stringResource(R.string.server_platform_version) + ": —",
                         style = MaterialTheme.typography.bodyMedium,
+                        color = LocalContentColor.current.copy(alpha = 0.6f),
                     )
                     return@Column
                 }
 
-                InfoRow(stringResource(R.string.server), info.name)
-                address?.takeIf { it.isNotBlank() }?.let {
-                    InfoRow(stringResource(R.string.server_address), it)
-                }
-                InfoRow(
-                    stringResource(R.string.server_platform_version),
-                    "${info.platform} / ${info.version}",
-                )
-                InfoRow(
-                    stringResource(R.string.server_clients),
-                    stringResource(
-                        R.string.server_clients_format,
-                        info.clientsOnline,
-                        info.maxClients,
-                    ),
-                )
-                InfoRow(stringResource(R.string.server_channels), info.channelsOnline.toString())
-                if (info.uptime > 0L) {
-                    InfoRow(stringResource(R.string.server_uptime), formatUptime(info.uptime))
+                SheetInsetGroup {
+                    SheetInfoRow(stringResource(R.string.server), info.name, valueMaxLines = 3)
+                    address?.takeIf { it.isNotBlank() }?.let {
+                        SheetInfoRow(stringResource(R.string.server_address), it, valueMaxLines = 3)
+                    }
+                    SheetInfoRow(
+                        stringResource(R.string.server_platform_version),
+                        "${info.platform} / ${info.version}",
+                        valueMaxLines = 3,
+                    )
+                    SheetInfoRow(
+                        stringResource(R.string.server_clients),
+                        stringResource(
+                            R.string.server_clients_format,
+                            info.clientsOnline,
+                            info.maxClients,
+                        ),
+                    )
+                    SheetInfoRow(stringResource(R.string.server_channels), info.channelsOnline.toString())
+                    if (info.uptime > 0L) {
+                        SheetInfoRow(stringResource(R.string.server_uptime), formatUptime(info.uptime))
+                    }
                 }
 
                 val welcome = stripBbCode(info.welcomeMessage)
                 if (welcome.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    HorizontalDivider()
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.server_welcome),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = welcome,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Spacer(Modifier.height(22.dp))
+                    GlassSectionHeader(stringResource(R.string.server_welcome))
+                    SheetInsetGroup {
+                        Text(
+                            text = welcome,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
-            }
+            GlassDialogButton(
+                text = stringResource(R.string.close),
+                onClick = onDismiss,
+            )
         },
     )
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 12.dp),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 /**
