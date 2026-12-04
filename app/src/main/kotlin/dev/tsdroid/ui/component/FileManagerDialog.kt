@@ -238,7 +238,7 @@ fun FileManagerDialog(
                             )
                             GlassButton(
                                 onClick = onDismiss,
-                                icon = Solar.Close,
+                                icon = Solar.X,
                                 contentDescription = stringResource(R.string.close),
                             )
                         },

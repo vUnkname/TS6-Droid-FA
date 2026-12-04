@@ -925,7 +925,7 @@ fun ChatPanel(
                     }
                     GlassButton(
                         onClick = onClose,
-                        icon = Solar.Close,
+                        icon = Solar.X,
                         contentDescription = stringResource(R.string.close),
                     )
                 }

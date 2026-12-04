@@ -104,7 +104,7 @@ fun CrashReportOverlay(modifier: Modifier = Modifier) {
                             crashText = null
                         },
                         text = stringResource(R.string.close),
-                        icon = Solar.Close,
+                        icon = Solar.X,
                         modifier = Modifier.weight(1f),
                     )
                     // Handing the stack over is what this card is for: the one filled action.
