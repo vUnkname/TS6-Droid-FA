@@ -200,7 +200,7 @@ fun GlassButton(
                 icon != null -> Icon(
                     imageVector = icon,
                     contentDescription = if (iconOnly) contentDescription else null,
-                    modifier = Modifier.size(if (size == GlassControlSize.Small) IconSize.Small else 20.dp),
+                    modifier = Modifier.size(if (size == GlassControlSize.Small) IconSize.Small else IconSize.Medium),
                 )
             }
             if (text != null) {
