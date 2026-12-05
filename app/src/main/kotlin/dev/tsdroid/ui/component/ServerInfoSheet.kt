@@ -32,6 +32,12 @@ fun ServerInfoSheet(
     address: String?,
     wallpaper: ImageBitmap?,
     onDismiss: () -> Unit,
+    /**
+     * Clients and channels the client can see right now. Some servers (TeaSpeak among them)
+     * report zero in the server info, so the sheet never shows less than what is on screen.
+     */
+    visibleClients: Int = 0,
+    visibleChannels: Int = 0,
 ) {
     GlassDialog(
         onDismissRequest = onDismiss,
@@ -70,11 +76,11 @@ fun ServerInfoSheet(
                         stringResource(R.string.server_clients),
                         stringResource(
                             R.string.server_clients_format,
-                            info.clientsOnline,
+                            maxOf(info.clientsOnline, visibleClients),
                             info.maxClients,
                         ),
                     )
-                    SheetInfoRow(stringResource(R.string.server_channels), info.channelsOnline.toString())
+                    SheetInfoRow(stringResource(R.string.server_channels), maxOf(info.channelsOnline, visibleChannels).toString())
                     if (info.uptime > 0L) {
                         SheetInfoRow(stringResource(R.string.server_uptime), formatUptime(info.uptime))
                     }

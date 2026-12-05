@@ -281,6 +281,8 @@ fun ServerScreen(
             address = serverAddressLabel,
             wallpaper = glassWallpaper,
             onDismiss = { showServerInfo = false },
+            visibleClients = users.size,
+            visibleChannels = channels.size,
         )
     }
 
