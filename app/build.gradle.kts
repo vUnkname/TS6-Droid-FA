@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// ABIs whose core library is present in jniLibs. The repository ships arm64-v8a only; the CI
+// build adds armeabi-v7a, x86 and x86_64 by compiling tslib_multi (see android-build.yml).
+val tslibAbis = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+    .filter { file("src/main/jniLibs/$it/libtslib_jni.so").exists() }
+
 android {
     namespace = "dev.tsdroid.han"
     compileSdk = 35
@@ -20,12 +25,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            // arm64-v8a is the only ABI whose libtslib_jni.so is current: the x86_64 copy
-            // predates the file-manager/permission API, and armeabi-v7a / x86 have no core
-            // library at all. Restricting to one ABI keeps every installed device working
-            // instead of letting x86_64 silently fail or 32-bit devices die on launch,
-            // because TsDroidApp loads libtslib_jni during class initialisation.
-            abiFilters += listOf("arm64-v8a")
+            // Only ABIs that have a libtslib_jni.so may be packaged: TsDroidApp loads it during
+            // class initialisation, so a device whose ABI lacks it dies on launch. With a single
+            // ABI (what the repository ships: arm64-v8a) the filter is set here; with several, the
+            // ABI splits below take over, since AGP refuses both at once.
+            if (tslibAbis.size <= 1) abiFilters += tslibAbis.ifEmpty { listOf("arm64-v8a") }
+        }
+    }
+
+    // One APK per ABI plus a universal one, whenever more than one ABI has the native library
+    // (the CI build compiles the missing ones from tslib_multi before Gradle runs).
+    if (tslibAbis.size > 1) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include(*tslibAbis.toTypedArray())
+                isUniversalApk = true
+            }
         }
     }
 
@@ -121,7 +138,10 @@ tasks.register<Exec>("buildRustLibs") {
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a",
+        "-t", "armeabi-v7a",
+        "-t", "x86",
         "-t", "x86_64",
+        "--platform", "29",
         "-o", "${projectDir}/src/main/jniLibs",
         "build", "--release", "-p", "tslib-jni",
         "--features", "vendored-openssl",
