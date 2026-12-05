@@ -6,42 +6,59 @@ A free, lightweight TeamSpeak 3/6 Android client built with Jetpack Compose and 
 
 ---
 
+## Liquid Glass Redesign
+
+This edition restyles the whole interface after **[Glisse](https://glisse.kelvinzhang.ca/)** ([source on GitHub](https://github.com/0kzh/glisse), MIT), Kelvin Zhang's take on Apple's Liquid Glass design for the web: frosted glass surfaces over a soft wallpaper, grouped iOS-style lists, capsule buttons and a floating tab bar.
+
+All icons come from the **[Solar icon set](https://www.figma.com/community/file/1166831539721848736)** by 480 Design (CC BY 4.0, also on [Iconify](https://icon-sets.iconify.design/solar/)). They are turned into Compose vectors by [`tools/solar2kt.py`](tools/solar2kt.py) and used in three fixed sizes only, so every icon in the app lines up.
+
+The glass kit lives in [`ui/component/GlisseControls.kt`](app/src/main/kotlin/dev/tsdroid/ui/component/GlisseControls.kt), [`GlassDialog.kt`](app/src/main/kotlin/dev/tsdroid/ui/component/GlassDialog.kt) and [`ui/theme/Theme.kt`](app/src/main/kotlin/dev/tsdroid/ui/theme/Theme.kt); the icons in [`ui/icon/SolarIcons.kt`](app/src/main/kotlin/dev/tsdroid/ui/icon/SolarIcons.kt). See the [v2.2.0-Han changelog](#v220-han-2026-12-05) for everything that changed.
+
+---
+
 ## Project Showcase
 
 <div align="center">
 <table>
   <tr>
-    <td align="center"><a href="img/screenshow1.jpg"><img src="img/screenshow1.jpg" width="240" alt="Home: Custom Background Disabled"/></a></td>
-    <td align="center"><a href="img/screenshow2.jpg"><img src="img/screenshow2.jpg" width="240" alt="Home: Custom Background Enabled"/></a></td>
+    <td align="center"><a href="img/glisse-home-empty.jpg"><img src="img/glisse-home-empty.jpg" width="240" alt="Home: no servers yet"/></a></td>
+    <td align="center"><a href="img/glisse-connect-sheet.jpg"><img src="img/glisse-connect-sheet.jpg" width="240" alt="Home: connection sheet"/></a></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub>Home (Custom Background Disabled / Enabled)</sub></td>
+    <td colspan="2" align="center"><sub>Home (empty state / connection sheet)</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="img/screenshow3.jpg"><img src="img/screenshow3.jpg" width="240" alt="Settings: Custom Background Disabled"/></a></td>
-    <td align="center"><a href="img/screenshow4.jpg"><img src="img/screenshow4.jpg" width="240" alt="Settings: Custom Background Enabled"/></a></td>
+    <td align="center"><a href="img/glisse-server.jpg"><img src="img/glisse-server.jpg" width="240" alt="Server: channel tree"/></a></td>
+    <td align="center"><a href="img/glisse-user-panel.jpg"><img src="img/glisse-user-panel.jpg" width="240" alt="Server: user panel"/></a></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub>Settings (Custom Background Disabled / Enabled)</sub></td>
+    <td colspan="2" align="center"><sub>Server (channel tree / user panel)</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="img/screenshow5.jpg"><img src="img/screenshow5.jpg" width="240" alt="Server: Custom Background Disabled"/></a></td>
-    <td align="center"><a href="img/screenshow6.jpg"><img src="img/screenshow6.jpg" width="240" alt="Server: Custom Background Enabled"/></a></td>
+    <td align="center"><a href="img/glisse-server-info.jpg"><img src="img/glisse-server-info.jpg" width="240" alt="Server: server info"/></a></td>
+    <td align="center"><a href="img/glisse-about.jpg"><img src="img/glisse-about.jpg" width="240" alt="About"/></a></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub>Server (Custom Background Disabled / Enabled)</sub></td>
+    <td colspan="2" align="center"><sub>Server info / About</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="img/screenshow7.jpg"><img src="img/screenshow7.jpg" width="240" alt="Floating Window: Expanded Panel"/></a></td>
-    <td align="center"><a href="img/screenshow8.jpg"><img src="img/screenshow8.jpg" width="240" alt="Floating Window: Collapsed Bubble"/></a></td>
+    <td align="center"><a href="img/glisse-settings.jpg"><img src="img/glisse-settings.jpg" width="240" alt="Settings: appearance, audio, microphone"/></a></td>
+    <td align="center"><a href="img/glisse-settings-more.jpg"><img src="img/glisse-settings-more.jpg" width="240" alt="Settings: more"/></a></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub>Floating Window (Expanded / Collapsed)</sub></td>
+    <td colspan="2" align="center"><sub>Settings</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="img/glisse-home-fa.jpg"><img src="img/glisse-home-fa.jpg" width="240" alt="Home in Persian"/></a></td>
+    <td align="center"><a href="img/glisse-settings-fa.jpg"><img src="img/glisse-settings-fa.jpg" width="240" alt="Settings in Persian"/></a></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Persian, right to left (Home / Settings)</sub></td>
   </tr>
 </table>
 </div>
 
-<sub>Each row shows two side-by-side comparisons of the same screen. Click any image to view it in its original resolution.</sub>
+<sub>Screenshots of the Liquid Glass redesign (v2.2.0-Han). Click any image to view it in its original resolution.</sub>
 
 ---
 
