@@ -1,9 +1,11 @@
-name: Android Release (Signed APK → GitHub Release)
+name: Android Release (Signed APKs → GitHub Release)
 
-# Pushing a tag in the format `v*.*.*-Han` automatically triggers the build of a production-signed package and the creation of a Release.
-# The "Check for Updates" feature within the app retrieves the latest official release published here:
+# Pushing a tag in the format `v*.*.*-Han` builds production-signed APKs for every Android ABI and
+# publishes them as a GitHub Release: one APK per ABI plus a universal APK that runs everywhere.
+# The "Check for Updates" feature in the app reads the latest official release published here:
 #   - The release must be an official release (not a draft or a pre-release)
-#   - There is exactly one .apk file among the assets (UpdateChecker selects the first asset that ends with .apk)
+#   - UpdateChecker downloads the APK whose name ends in `-<abi>.apk` for the device's ABI, and falls
+#     back to `-universal.apk`
 on:
   push:
     tags:
@@ -22,13 +24,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+        uses: actions/checkout@v7
 
       # Prevent forgetting to update the version number: the tag must match the `versionName` in `build.gradle.kts`;
       # otherwise, the in-app update check will incorrectly identify the version
@@ -42,9 +38,20 @@ jobs:
             exit 1
           fi
 
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build libtslib_jni for every ABI
+        uses: ./.github/actions/build-tslib
+
       - name: Ensure Gradle wrapper is executable
         run: chmod +x ./gradlew
 
+      # `-x buildRustLibs`: that task builds from a sibling checkout on a developer machine; the
+      # libraries were built above instead.
       - name: Run Unit Tests
         run: ./gradlew --no-daemon testDebugUnitTest -x buildRustLibs
 
@@ -53,7 +60,7 @@ jobs:
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
 
-      - name: Build signed release APK
+      - name: Build signed release APKs
         run: ./gradlew --no-daemon assembleRelease -x buildRustLibs
         env:
           SIGNING_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
@@ -61,23 +68,44 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
 
-      - name: Verify APK signature
+      - name: Verify APKs (signature and native library)
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
+          cd app/build/outputs/apk/release
+          ls -l *.apk
           BT="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            APK="app-$abi-release.apk"
+            [ -f "$APK" ] || { echo "::error::$APK was not built"; exit 1; }
+            echo "== $APK"
+            "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          done
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            unzip -l "app-$abi-release.apk" | grep -q "lib/$abi/libtslib_jni.so" \
+              || { echo "::error::app-$abi-release.apk has no lib/$abi/libtslib_jni.so"; exit 1; }
+            unzip -l "app-universal-release.apk" | grep -q "lib/$abi/libtslib_jni.so" \
+              || { echo "::error::app-universal-release.apk has no lib/$abi/libtslib_jni.so"; exit 1; }
+          done
 
-      - name: Rename APK and compute SHA-256
+      - name: Rename APKs and compute SHA-256
         run: |
-          # Asset naming follows the existing convention for this repository (previously TS6_Droid_Han-2.1.5.apk):
-          # Remove the 'v' prefix and '-Han' suffix from the tag to produce TS6_Droid_Han-<version>.apk
+          # Asset naming follows the existing convention for this repository (previously TS6_Droid_Han-2.1.5.apk),
+          # with the ABI appended: TS6_Droid_Han-<version>-<abi>.apk
           VERSION="${GITHUB_REF_NAME#v}"
           VERSION="${VERSION%-Han}"
-          NAME="TS6_Droid_Han-${VERSION}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$NAME"
-          sha256sum "$NAME" > "$NAME.sha256"
-          echo "ASSET=$NAME" >> "$GITHUB_ENV"
+          mkdir -p dist
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/TS6_Droid_Han-${VERSION}-${abi}.apk"
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      # R8 renames classes, so crash reports from these APKs need this file to be readable.
+      - name: Archive R8 mapping
+        uses: actions/upload-artifact@v7
+        with:
+          name: mapping-${{ github.ref_name }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
 
       - name: Pick release notes
         id: notes
@@ -93,19 +121,19 @@ jobs:
           fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: TS6 Droid Han v${{ env.VERSION }}
           files: |
-            ${{ env.ASSET }}
-            ${{ env.ASSET }}.sha256
+            dist/*.apk
+            dist/SHA256SUMS.txt
           # When `body_path` is empty, `action` defaults back to `body`
           body_path: ${{ steps.notes.outputs.path }}
           body: |
             TS6 Droid Persian Edition ${{ github.ref_name }}
 
-            - Officially signed installation package: `${{ env.ASSET }}` (can be used for direct, in-place updates)
-            - For the SHA-256 checksum, please refer to the corresponding `.sha256` file
+            - Officially signed installation packages, one per Android ABI: `arm64-v8a` for most phones, `armeabi-v7a` for older 32-bit phones, `x86` / `x86_64` for emulators and Intel devices, and `universal` for any device
+            - For the SHA-256 checksums, please refer to `SHA256SUMS.txt`
             - For key updates in this release, see the [README changelog](https://github.com/${{ github.repository }}/blob/main/README.md#Changelog)
             - Full source code for this tag (GPLv3)
           generate_release_notes: true
