@@ -45,7 +45,9 @@ runs:
       env:
         NDK_VERSION: ${{ inputs.ndk-version }}
       run: |
-        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
+        # `shell: bash` runs with pipefail, and `yes` dies of SIGPIPE once sdkmanager exits: only
+        # sdkmanager's own status may decide this step.
+        (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
     - name: Set up Rust
