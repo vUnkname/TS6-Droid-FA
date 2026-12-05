@@ -47,6 +47,36 @@ A free, lightweight TeamSpeak 3/6 Android client built with Jetpack Compose and 
 
 ## Changelog
 
+### v2.2.0-Han (2026-12-05)
+
+**New look: Liquid Glass, after Glisse**
+
+The whole interface has been redrawn after [Glisse](https://glisse.kelvinzhang.ca/) ([source on GitHub](https://github.com/0kzh/glisse)), Kelvin Zhang's take on Apple's Liquid Glass design for the web, and every icon now comes from the [Solar icon set](https://www.figma.com/community/file/1166831539721848736) by 480 Design.
+
+- **Glisse colours** replace the Material palette that was seeded from the wallpaper, with light and dark variants. When no custom background is set, a built-in pastel wallpaper is painted behind the glass so the frosted surfaces always have something to blur.
+- **A glass control kit** used on every screen: buttons in three sizes (glass, filled and plain), text fields, grouped sections with automatic separators, rows and switch rows, sliders, a segmented control, dialogs, floating bottom sheets, menus and empty states.
+- **Floating tab bar**: the bottom navigation is now a glass tab bar with a round "add server" button beside it.
+- **Solar icons** replace the mixed Material icons. They are generated from the Iconify package as Compose vectors by [`tools/solar2kt.py`](tools/solar2kt.py) and come in three fixed sizes only (18, 22 and 28 dp), so icons line up across the app.
+
+**Redesigned Screens**
+
+- **Home**: bookmark cards, an empty state with a "Manual connection" button, a "Session running" pill that leads back into an open connection, and a glass connection sheet with stacked Connect / Add bookmark buttons and a channel browser.
+- **Settings**: grouped iOS-style sections with coloured icon badges, value labels above the sliders, check-mark lists for the microphone mode and the language, and explanations shown as section footers.
+- **Server**: glass header actions, a glass toolbar at the bottom, the channel tree on a glass panel with redrawn member rows, and the chat as a glass panel with grouped iOS-style message bubbles.
+- **Sheets and dialogs**: user panel, server info, away status, whisper list, channel password and temporary nickname.
+- **Everything else**: About, file manager, diagnostic log viewer, background crop screen, splash screen, crash report and the floating window.
+
+**Fixes**
+
+- **Spacer channels** with any tag after `spacer` (for example `[cspacer9d6]` or `[spacer22a]`) are now recognised instead of being shown as raw text.
+- **The channel list opens on your own channel** instead of the top of the tree. While the server sends the channel list in batches, the list keeps following your channel for a few seconds, and it stops as soon as you scroll yourself.
+- **Client and channel counts**: "Clients online" in the header and in the server info never shows fewer clients than are visible, and the channel count in the server info works the same way (some servers, such as TeaSpeak, report zero).
+- **Keyboard**: the chat and the dialogs stay above the keyboard (`adjustResize` and IME padding) instead of the whole window being pushed up under the status bar.
+- **Language changes apply right away**: picking a language and tapping Restart now switches the app immediately (before, the app had to be closed completely), and the restart no longer leaves black bands behind the status and navigation bars.
+- **Persian titles**: large Persian titles no longer lose their last letter to an ellipsis.
+- **Stacked overlays**: a dialog opened from a sheet (such as the channel browser in the connection sheet) no longer closes that sheet.
+- **Crop screen**: the photo is no longer stretched, and the log viewer and crop screen draw edge to edge.
+
 ### v2.1.9-Han (2026-10-30)
 
 **New: Persian (Farsi) Localization**
