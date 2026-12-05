@@ -1,0 +1,103 @@
+name: Build libtslib_jni for every ABI
+description: >
+  Compiles the core library (libtslib_jni.so) for armeabi-v7a, x86 and x86_64 from tslib_multi,
+  checks that every build exports the same JNI functions as the shipped arm64 library, and drops the
+  new ABIs into app/src/main/jniLibs. app/build.gradle.kts then turns on ABI splits for every ABI it
+  finds there. The prebuilt arm64 library stays in use; the arm64 build is only compared with it.
+
+# The repository ships libtslib_jni.so for arm64-v8a only, built from TSLIB_COMMIT of tslib_multi plus
+# the patches in patches/. If the exports differ, the source is not what the app expects, and the step
+# fails rather than letting 32-bit or x86 APKs crash on a missing native method.
+
+inputs:
+  tslib-repository:
+    description: GitHub repository of tslib_multi
+    default: flamme-demon/tslib_multi
+  tslib-commit:
+    description: Commit the shipped arm64 library was built from
+    default: 8e0bc1150b548f31e0cc859ae8b9d488bd355038
+  ndk-version:
+    description: Android NDK version
+    default: 27.2.12479018
+  android-platform:
+    description: API level the libraries are built against (the app's minSdk)
+    default: "29"
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout tslib_multi
+      uses: actions/checkout@v7
+      with:
+        repository: ${{ inputs.tslib-repository }}
+        ref: ${{ inputs.tslib-commit }}
+        path: tslib_multi
+
+    - name: Apply tslib_multi patches
+      shell: bash
+      working-directory: tslib_multi
+      run: |
+        git apply --verbose ../patches/tslib_multi-8e0bc11-whisper-groups.patch
+        git apply --verbose ../patches/tslib_multi-8e0bc11-away-status.patch
+
+    - name: Install Android NDK
+      shell: bash
+      env:
+        NDK_VERSION: ${{ inputs.ndk-version }}
+      run: |
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+    - name: Cache Rust build
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: tslib_multi
+
+    - name: Install cargo-ndk
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-ndk
+
+    - name: Build libtslib_jni for every ABI
+      shell: bash
+      working-directory: tslib_multi
+      env:
+        CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+        ANDROID_PLATFORM: ${{ inputs.android-platform }}
+      run: |
+        cargo ndk \
+          -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 \
+          --platform "$ANDROID_PLATFORM" \
+          -o "$RUNNER_TEMP/jniLibs" \
+          build --release -p tslib-jni --features vendored-openssl
+        find "$RUNNER_TEMP/jniLibs" -name '*.so' -exec ls -l {} \;
+
+    - name: Check JNI exports against the shipped arm64 library
+      shell: bash
+      run: |
+        NM="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+        exports() { "$NM" -D --defined-only "$1" | awk '$3 ~ /^Java_/ {print $3}' | sort -u; }
+        exports app/src/main/jniLibs/arm64-v8a/libtslib_jni.so > "$RUNNER_TEMP/shipped.txt"
+        echo "Shipped arm64 library exports $(wc -l < "$RUNNER_TEMP/shipped.txt") JNI functions"
+        for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+          exports "$RUNNER_TEMP/jniLibs/$abi/libtslib_jni.so" > "$RUNNER_TEMP/built-$abi.txt"
+          if ! diff -u "$RUNNER_TEMP/shipped.txt" "$RUNNER_TEMP/built-$abi.txt"; then
+            echo "::error::libtslib_jni.so built for $abi does not export the same JNI functions as the shipped arm64 library"
+            exit 1
+          fi
+          echo "$abi: $(wc -l < "$RUNNER_TEMP/built-$abi.txt") JNI functions, same as shipped"
+        done
+
+    - name: Add the new ABIs to jniLibs
+      shell: bash
+      run: |
+        for abi in armeabi-v7a x86 x86_64; do
+          mkdir -p "app/src/main/jniLibs/$abi"
+          cp "$RUNNER_TEMP/jniLibs/$abi/libtslib_jni.so" "app/src/main/jniLibs/$abi/"
+        done
+        find app/src/main/jniLibs -name 'libtslib_jni.so' -exec ls -l {} \;
