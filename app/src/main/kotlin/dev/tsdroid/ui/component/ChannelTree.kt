@@ -105,9 +105,11 @@ fun ChannelTree(
     // Open on the user's own channel instead of the top of a long tree. The server sends the
     // channel list in batches, so the row's index keeps moving while the list fills in: for a
     // short settling window after the row is first found, the list follows it on every change.
-    // The effect is keyed on the index, not on the items, because the tree is rebuilt on every
-    // poll and a key on the items would cancel each jump before it lands. Once the window is over,
-    // or as soon as the user drags the list, the scroll position is theirs.
+    // The size is part of the key too: while the row sits near the end of a half-loaded list the
+    // list cannot scroll that far, so the jump falls short and has to be repeated once more rows
+    // arrive. The effect is not keyed on the items themselves, because the tree is rebuilt on
+    // every poll and a key on the items would cancel each jump before it lands. Once the window
+    // is over, or as soon as the user drags the list, the scroll position is theirs.
     val listState = rememberLazyListState()
     val selfChannelIndex = remember(treeItems, selfId) {
         val selfChannelId = safeUsers.firstOrNull { it.id == selfId }?.channelId
@@ -121,7 +123,7 @@ fun ChannelTree(
             if (it is DragInteraction.Start) userScrolled = true
         }
     }
-    LaunchedEffect(selfChannelIndex) {
+    LaunchedEffect(selfChannelIndex, treeItems.size) {
         if (selfChannelIndex < 0 || userScrolled) return@LaunchedEffect
         val now = SystemClock.uptimeMillis()
         if (selfFirstFoundAt == 0L) selfFirstFoundAt = now
