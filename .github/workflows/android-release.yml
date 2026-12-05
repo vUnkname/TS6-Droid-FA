@@ -77,7 +77,14 @@ jobs:
             APK="app-$abi-release.apk"
             [ -f "$APK" ] || { echo "::error::$APK was not built"; exit 1; }
             echo "== $APK"
-            "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+            # apksigner's own exit status decides; the line prefix differs between build-tools
+            # versions ("Signer #1" or "Signer (minSdkVersion=...)"), so only the rest is matched.
+            OUT="$("$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK")"
+            echo "$OUT" | grep -E "certificate (DN|SHA-256 digest):" || echo "$OUT"
+            if echo "$OUT" | grep -q "CN=Android Debug"; then
+              echo "::error::$APK is signed with the debug key; check the SIGNING_* secrets"
+              exit 1
+            fi
           done
           for abi in arm64-v8a armeabi-v7a x86 x86_64; do
             unzip -l "app-$abi-release.apk" | grep -q "lib/$abi/libtslib_jni.so" \
