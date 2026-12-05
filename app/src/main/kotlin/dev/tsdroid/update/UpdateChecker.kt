@@ -3,6 +3,7 @@ package dev.tsdroid.update
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,7 +26,9 @@ data class CheckResult(
 
 object UpdateChecker {
     private const val TAG = "UpdateChecker"
-    private const val REPO = "amirgame197/TS6-Droid-FA"
+    // Releases of this fork are signed with its own key, so updates must come from here: an APK
+    // from another fork would not install over this one.
+    private const val REPO = "vUnkname/TS6-Droid-FA"
     private const val API_URL = "https://api.github.com/repos/$REPO/releases/latest"
 
     suspend fun checkForUpdate(currentVersionName: String): CheckResult = withContext(Dispatchers.IO) {
@@ -58,16 +61,13 @@ object UpdateChecker {
             val assets = obj.getJSONArray("assets")
             val downloadUrl: String
             val apkSize: Long
-            // Pick the .apk asset explicitly — a release can also carry
-            // checksums or other files alongside the APK
-            var apkAsset: org.json.JSONObject? = null
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                if (asset.optString("browser_download_url", "").endsWith(".apk", ignoreCase = true)) {
-                    apkAsset = asset
-                    break
-                }
-            }
+            // A release carries one APK per ABI plus a universal APK (and a checksum file):
+            // take the one built for this device.
+            val apkAssets = (0 until assets.length())
+                .map { assets.getJSONObject(it) }
+                .filter { it.optString("name", "").endsWith(".apk", ignoreCase = true) }
+            val chosenName = pickApkAsset(apkAssets.map { it.optString("name", "") }, Build.SUPPORTED_ABIS.toList())
+            val apkAsset = apkAssets.firstOrNull { it.optString("name", "") == chosenName }
             if (apkAsset != null) {
                 downloadUrl = apkAsset.optString("browser_download_url", "")
                 apkSize = apkAsset.optLong("size", 0L)
@@ -91,6 +91,19 @@ object UpdateChecker {
             Log.e(TAG, "Update check failed", e)
             CheckResult(null, e.message ?: "Network request failed")
         }
+    }
+
+    /**
+     * Picks the APK to download from a release's asset names: the one named `*-<abi>.apk` for the
+     * device's most preferred ABI, else the universal APK, else the first APK (older releases
+     * carried a single APK with no ABI in its name). Returns null when there is no APK.
+     */
+    internal fun pickApkAsset(names: List<String>, deviceAbis: List<String>): String? {
+        val apks = names.filter { it.endsWith(".apk", ignoreCase = true) }
+        for (abi in deviceAbis) {
+            apks.firstOrNull { it.endsWith("-$abi.apk", ignoreCase = true) }?.let { return it }
+        }
+        return apks.firstOrNull { it.endsWith("-universal.apk", ignoreCase = true) } ?: apks.firstOrNull()
     }
 
     // internal so the unit tests can exercise the comparison directly
