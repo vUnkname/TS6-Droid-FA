@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.tsdroid.ui.icon.Solar
 import dev.tsdroid.ui.theme.Glisse
 
@@ -63,9 +64,13 @@ fun CompactTopBar(
                     .weight(1f)
                     .padding(start = if (navigationIcon == null) 8.dp else 2.dp),
             ) {
+                val titleStyle = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleMedium
                 Text(
                     text = title,
-                    style = if (large) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleMedium,
+                    // The large title's tight tracking is for Latin letters. Arabic-script letters are
+                    // joined, so the text is drawn wider than it was measured and a short Persian
+                    // title such as the settings tab's lost its last letter to the ellipsis.
+                    style = if (title.any { it in '\u0600'..'\u06FF' }) titleStyle.copy(letterSpacing = 0.sp) else titleStyle,
                     color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
