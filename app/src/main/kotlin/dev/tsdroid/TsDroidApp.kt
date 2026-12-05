@@ -46,6 +46,15 @@ class TsDroidApp : Application() {
 
         /** What [preloadLanguage] found, or null while that read is still running. */
         fun preloadedLanguage(): String? = startupLanguage
+
+        /**
+         * Record a language the user just picked. The activity reads [preloadedLanguage] in
+         * `attachBaseContext`, so without this the activity recreated to apply the choice would
+         * start again in the language the process was launched with.
+         */
+        fun rememberLanguage(languageTag: String) {
+            startupLanguage = languageTag
+        }
     }
 
     override fun onCreate() {

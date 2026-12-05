@@ -80,6 +80,8 @@ import dev.tsdroid.bridge.IdentityFileStore
 import dev.tsdroid.bridge.MicMode
 import dev.tsdroid.bridge.VadGate
 import dev.tsdroid.data.SettingsStore
+import dev.tsdroid.MainActivity
+import dev.tsdroid.TsDroidApp
 import dev.tsdroid.han.R
 import dev.tsdroid.ui.component.BadgeColors
 import dev.tsdroid.ui.component.GlassDialog
@@ -165,7 +167,18 @@ fun SettingsPage(
                     onClick = {
                         scope.launch {
                             settingsStore.setLanguage(languageTag)
-                            activity?.recreate()
+                            TsDroidApp.rememberLanguage(languageTag)
+                            // A fresh activity rather than recreate(): a recreated activity came
+                            // back without its edge-to-edge window, with black bands behind the
+                            // status and navigation bars. A plain launch intent also keeps a
+                            // ts3server:// link the app was opened with from connecting again.
+                            activity?.let {
+                                it.startActivity(
+                                    Intent(it, MainActivity::class.java)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                                )
+                                it.overridePendingTransition(0, 0)
+                            }
                         }
                         pendingLanguageTag = null
                     },
