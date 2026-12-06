@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.ui.layout.onSizeChanged
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.displayCutout
@@ -539,6 +540,7 @@ fun ConnectionScreen(
             anchor = menuAnchor.center,
             modifier = Modifier.fillMaxSize().zIndex(3f),
         ) { index, cardModifier ->
+            var menuHeight by remember { mutableIntStateOf(0) }
             Box(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
@@ -558,16 +560,21 @@ fun ConnectionScreen(
                         // A fixed width: a card measures itself from its widest child, so without it
                         // the rows would fill the whole screen.
                         .width(MenuWidth)
+                        .onSizeChanged { menuHeight = it.height }
                         .offset {
                             val menuWidthPx = MenuWidth.toPx()
                             val maxX = (rootSize.width - menuWidthPx).coerceAtLeast(0f)
                             // Hung from the button's outer edge (its right one, or its left one in
                             // RTL, where the button sits on the left), kept on screen both ways.
                             val x = if (menuRtl) menuAnchor.left else menuAnchor.right - menuWidthPx
-                            IntOffset(
-                                x = x.coerceIn(0f, maxX).toInt(),
-                                y = menuAnchor.bottom.toInt() + 6.dp.roundToPx(),
-                            )
+                            // Below the button when it fits above the tab bar, otherwise above it:
+                            // the last bookmarks no longer push the menu off screen or under the bar.
+                            val gap = 6.dp.roundToPx()
+                            val below = menuAnchor.bottom.toInt() + gap
+                            val limit = rootSize.height - bottomClearance.roundToPx()
+                            val y = if (below + menuHeight <= limit) below
+                            else (menuAnchor.top.toInt() - gap - menuHeight).coerceAtLeast(gap)
+                            IntOffset(x = x.coerceIn(0f, maxX).toInt(), y = y)
                         }
                         .then(cardModifier),
                     wallpaper = backdrop,
@@ -667,7 +674,8 @@ private fun BookmarkCard(
                 GlassButton(
                     onClick = { onMore(anchor) },
                     icon = Solar.More,
-                    contentDescription = stringResource(R.string.edit),
+                    // It opens a menu with Edit and Remove, so it is "More options", not "Edit".
+                    contentDescription = stringResource(R.string.more_options),
                     variant = GlassButtonVariant.Plain,
                 )
             }

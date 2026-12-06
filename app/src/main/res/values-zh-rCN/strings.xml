@@ -331,4 +331,5 @@
     <string name="switch_to_voice_activation">切换到语音激活</string>
     <string name="disconnect_confirm_title">断开与服务器的连接？</string>
     <string name="disconnect_confirm_message">你将离开频道，语音会话将结束。</string>
+    <string name="more_options">更多选项</string>
 </resources>
