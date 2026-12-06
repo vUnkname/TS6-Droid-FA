@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -382,6 +383,7 @@ private fun LiquidGlassSurface(
     // instead of recomposing it.
     var paneLeft by remember { mutableStateOf(0f) }
     var paneTop by remember { mutableStateOf(0f) }
+    var paneSize by remember { mutableStateOf(IntSize.Zero) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
 
     // One blurred copy of the wallpaper, shared by every pane and rebuilt only when the wallpaper or
@@ -405,12 +407,24 @@ private fun LiquidGlassSurface(
         dark -> Color(40, 40, 44).copy(alpha = 0.52f)
         else -> Color.White.copy(alpha = 0.52f)
     }
-    // Vibrancy: choose the label colour from what the pane actually shows. The wallpaper's mean
-    // luminance is measured once, while the blurred copy is built; the veil is nearly white, so it
-    // is folded in before the decision.
+    // Vibrancy: choose the label colour from what the pane actually shows: the luminance of the part
+    // of the wallpaper under this pane, measured once while the blurred copy is built, with the veil
+    // folded in. Derived, so a pane that scrolls only recomposes when its labels must flip.
     val veilLuma = if (dark) 0.02f else 1f
-    val effectiveLuma = frosted?.let { it.meanLuma * (1f - veil.alpha) + veilLuma * veil.alpha }
-    val lightBackdrop = effectiveLuma?.let { it >= 0.5f } ?: !dark
+    val veilAlpha = veil.alpha
+    val lightBackdrop by remember(frosted, veilAlpha, dark) {
+        derivedStateOf {
+            val wallpaperLuma = frosted?.lumaIn(
+                left = paneLeft,
+                top = paneTop,
+                right = paneLeft + paneSize.width,
+                bottom = paneTop + paneSize.height,
+                rootWidth = rootSize.width,
+                rootHeight = rootSize.height,
+            )
+            wallpaperLuma?.let { it * (1f - veilAlpha) + veilLuma * veilAlpha >= 0.5f } ?: !dark
+        }
+    }
     val contentColor = when {
         !hasBackdrop -> MaterialTheme.colorScheme.onSurface
         lightBackdrop -> Color.Black.copy(alpha = 0.88f)
@@ -436,6 +450,7 @@ private fun LiquidGlassSurface(
                 val position = coordinates.positionInRoot()
                 paneLeft = position.x
                 paneTop = position.y
+                paneSize = coordinates.size
                 rootSize = coordinates.rootLayoutSize()
             }
             .clip(shape)

@@ -51,7 +51,42 @@ internal class FrostedWallpaper(
     val image: ImageBitmap,
     /** Average luminance of the wallpaper, 0..1. */
     val meanLuma: Float,
-)
+    /**
+     * Mean luminance per cell of a [LUMA_GRID_COLUMNS] x [LUMA_GRID_ROWS] grid laid over the root,
+     * row by row, so a pane can judge the part of the wallpaper it actually sits on rather than the
+     * whole picture: a card over the dark half of a wallpaper needs light labels even when the
+     * wallpaper as a whole is bright.
+     */
+    private val lumaGrid: FloatArray,
+) {
+    /**
+     * Mean luminance of the cells whose centres fall inside the given rectangle of the root, or of
+     * the single cell under its centre when it is smaller than a cell. Falls back to [meanLuma] for a
+     * rectangle outside the root.
+     */
+    fun lumaIn(left: Float, top: Float, right: Float, bottom: Float, rootWidth: Int, rootHeight: Int): Float {
+        if (rootWidth <= 0 || rootHeight <= 0 || right <= left || bottom <= top) return meanLuma
+        val cellWidth = rootWidth / LUMA_GRID_COLUMNS.toFloat()
+        val cellHeight = rootHeight / LUMA_GRID_ROWS.toFloat()
+        fun firstCell(edge: Float, cell: Float, count: Int) =
+            kotlin.math.ceil(edge / cell - 0.5f).toInt().coerceIn(0, count - 1)
+        fun lastCell(edge: Float, cell: Float, count: Int) =
+            kotlin.math.floor(edge / cell - 0.5f).toInt().coerceIn(0, count - 1)
+        var c0 = firstCell(left, cellWidth, LUMA_GRID_COLUMNS)
+        var c1 = lastCell(right, cellWidth, LUMA_GRID_COLUMNS)
+        var r0 = firstCell(top, cellHeight, LUMA_GRID_ROWS)
+        var r1 = lastCell(bottom, cellHeight, LUMA_GRID_ROWS)
+        if (c1 < c0) { c0 = ((left + right) / 2f / cellWidth).toInt().coerceIn(0, LUMA_GRID_COLUMNS - 1); c1 = c0 }
+        if (r1 < r0) { r0 = ((top + bottom) / 2f / cellHeight).toInt().coerceIn(0, LUMA_GRID_ROWS - 1); r1 = r0 }
+        var sum = 0f
+        for (row in r0..r1) for (column in c0..c1) sum += lumaGrid[row * LUMA_GRID_COLUMNS + column]
+        return sum / ((r1 - r0 + 1) * (c1 - c0 + 1))
+    }
+}
+
+/** Resolution of [FrostedWallpaper]'s luminance grid. */
+internal const val LUMA_GRID_COLUMNS = 12
+internal const val LUMA_GRID_ROWS = 24
 
 /** How heavily the wallpaper behind a pane is blurred. */
 private const val FROST_RADIUS_DP = 18f
@@ -209,17 +244,31 @@ private fun bakeFrosted(
         repeat(FROST_PASSES) { boxBlur(pixels, width, height, radius, scratch) }
 
         var lumaSum = 0.0
-        for (pixel in pixels) {
-            lumaSum += (0.2126 * ((pixel shr 16) and 0xFF) +
+        val cellSums = DoubleArray(LUMA_GRID_COLUMNS * LUMA_GRID_ROWS)
+        val cellCounts = IntArray(cellSums.size)
+        for (index in pixels.indices) {
+            val pixel = pixels[index]
+            val luma = (0.2126 * ((pixel shr 16) and 0xFF) +
                 0.7152 * ((pixel shr 8) and 0xFF) +
                 0.0722 * (pixel and 0xFF)) / 255.0
+            lumaSum += luma
+            val column = (index % width) * LUMA_GRID_COLUMNS / width
+            val row = (index / width) * LUMA_GRID_ROWS / height
+            val cell = row * LUMA_GRID_COLUMNS + column
+            cellSums[cell] += luma
+            cellCounts[cell]++
+        }
+        val meanLuma = (lumaSum / pixels.size).toFloat()
+        val lumaGrid = FloatArray(cellSums.size) { cell ->
+            if (cellCounts[cell] == 0) meanLuma else (cellSums[cell] / cellCounts[cell]).toFloat()
         }
 
         FrostedWallpaper(
             image = Bitmap
                 .createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
                 .asImageBitmap(),
-            meanLuma = (lumaSum / pixels.size).toFloat(),
+            meanLuma = meanLuma,
+            lumaGrid = lumaGrid,
         )
     }
 } catch (_: Throwable) {
