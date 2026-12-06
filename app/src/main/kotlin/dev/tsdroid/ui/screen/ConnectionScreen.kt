@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.GlassNotice
 import androidx.compose.ui.layout.onSizeChanged
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -50,8 +51,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -152,7 +151,6 @@ fun ConnectionScreen(
     val browsedChannels by viewModel.browsedChannels.collectAsStateWithLifecycle()
     val isBrowsing by viewModel.isBrowsing.collectAsStateWithLifecycle()
     val showChannelPicker by viewModel.showChannelPicker.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     var deleteConfirmIndex by remember { mutableStateOf<Int?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -256,7 +254,9 @@ fun ConnectionScreen(
     LaunchedEffect(error) {
         error?.let {
             haptics.perform(Haptic.Reject)
-            snackbarHostState.showSnackbar(it)
+            // Same notice as everywhere else in the app, kept up a little longer: it is a failure
+            // the person may need to read twice.
+            GlassNotice.show(it, long = true)
             viewModel.clearError()
         }
     }
@@ -429,23 +429,6 @@ fun ConnectionScreen(
                 }
             },
         )
-
-        // Messages float above the tab bar as a small glass card instead of Material's dark slab.
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = bottomClearance),
-        ) { data ->
-            GlassCard(material = GlassMaterial.Glass, wallpaper = backdrop, shape = RoundedCornerShape(18.dp), elevation = 12.dp) {
-                Text(
-                    text = data.visuals.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                )
-            }
-        }
 
         deleteConfirmIndex?.let { idx ->
             val bookmarkName = bookmarks.getOrNull(idx)?.let { it.serverName ?: it.name } ?: ""
