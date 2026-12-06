@@ -1,5 +1,7 @@
 package dev.tsdroid.ui.screen
 
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -185,16 +187,31 @@ fun ConnectionScreen(
     val animeBackground by settingsStore.animeBackground
         .collectAsStateWithLifecycle(initialValue = initialAnimeBackground)
 
+    // Permissions are asked for at the moment they are needed, not on first launch (Apple: ask at
+    // the right moment, only for what is needed): the microphone and the session notification on
+    // the first connect. The connect goes ahead whatever the answer — without the microphone the
+    // user can still listen.
+    var afterPermissions by remember { mutableStateOf<(() -> Unit)?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { }
+    ) {
+        afterPermissions?.invoke()
+        afterPermissions = null
+    }
+    val withConnectPermissions: (() -> Unit) -> Unit = { action ->
+        val missing = buildList {
+            add(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) {
+            action()
+        } else {
+            afterPermissions = action
+            permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
 
     LaunchedEffect(Unit) {
-        val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        permissionLauncher.launch(permissions.toTypedArray())
         // Only once per process: coming back here while a session runs must stay here, not bounce
         // straight back into the server screen. A link outranks even that.
         if (serverLink == null) {
@@ -333,7 +350,9 @@ fun ConnectionScreen(
                                     icon = if (bookmark.iconId != 0L) bookmarkIcons[bookmark.iconId] else null,
                                     connectEnabled = !isConnecting,
                                     wallpaper = backdrop,
-                                    onConnect = { viewModel.connectBookmark(bookmark, onConnectedByHand) },
+                                    onConnect = {
+                                        withConnectPermissions { viewModel.connectBookmark(bookmark, onConnectedByHand) }
+                                    },
                                     onMore = { bounds ->
                                         // The menu itself is drawn at the root of this screen, further
                                         // down: a DropdownMenu lives in its own window, where there is
@@ -472,7 +491,7 @@ fun ConnectionScreen(
                 },
                 onConnect = {
                     showBottomSheet = false
-                    viewModel.connect(onConnectedByHand)
+                    withConnectPermissions { viewModel.connect(onConnectedByHand) }
                 },
                 onSaveBookmark = {
                     viewModel.saveBookmark()

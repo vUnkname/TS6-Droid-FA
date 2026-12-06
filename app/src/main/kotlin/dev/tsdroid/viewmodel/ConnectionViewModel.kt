@@ -177,15 +177,10 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
         val context = getApplication<Application>()
 
-        // Check for overlay permission before starting the service
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
-            _connectionState.value = ConnectionState.DISCONNECTED
-            _error.value = context.getString(R.string.error_overlay_permission_required)
-            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${context.packageName}"))
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
-            return
-        }
+        // No overlay-permission gate here: the floating window is optional, and the service already
+        // checks the permission before it shows the window. Connecting — the core task — must not
+        // be blocked by it, nor bounce the user into system settings. The permission is asked for
+        // where it is needed, by the "floating window" switch in Settings.
 
         try {
             val intent = Intent(context, TsConnectionService::class.java)
