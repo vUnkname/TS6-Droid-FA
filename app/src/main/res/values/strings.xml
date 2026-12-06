@@ -327,4 +327,7 @@
     <string name="status_mic_muted">Micro coupé</string>
     <string name="error_address_required">Saisissez l’adresse du serveur</string>
     <string name="error_nickname_required">Saisissez un pseudo</string>
+    <string name="mute_speaker">Couper le haut-parleur</string>
+    <string name="unmute_speaker">Rétablir le haut-parleur</string>
+    <string name="switch_to_voice_activation">Passer à l’activation vocale</string>
 </resources>

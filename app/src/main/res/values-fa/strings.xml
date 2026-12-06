@@ -327,4 +327,7 @@
     <string name="status_mic_muted">میکروفون قطع</string>
     <string name="error_address_required">نشانی سرور را وارد کنید</string>
     <string name="error_nickname_required">یک نام مستعار وارد کنید</string>
+    <string name="mute_speaker">قطع صدای بلندگو</string>
+    <string name="unmute_speaker">وصل صدای بلندگو</string>
+    <string name="switch_to_voice_activation">رفتن به فعال‌سازی صوتی</string>
 </resources>

@@ -327,4 +327,7 @@
     <string name="status_mic_muted">Microphone muted</string>
     <string name="error_address_required">Enter the server address</string>
     <string name="error_nickname_required">Enter a nickname</string>
+    <string name="mute_speaker">Mute speaker</string>
+    <string name="unmute_speaker">Unmute speaker</string>
+    <string name="switch_to_voice_activation">Switch to voice activation</string>
 </resources>

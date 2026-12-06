@@ -470,32 +470,29 @@ fun ServerScreen(
                                 )
                             }
 
-                            // Toggle voice mode (PTT → Voice Activity)
-                            GlassButton(
-                                onClick = { viewModel.toggleVoiceMode() },
-                                icon = if (isPttMode) Solar.MicOff else Solar.MicBold,
-                                // The three-way mode lives in Settings; here the
-                                // label only has to say what a tap will do.
-                                contentDescription = stringResource(
-                                    when {
-                                        isPttMode -> R.string.unmute_mic
-                                        micMode == MicMode.VAD -> R.string.mic_mode_vad
-                                        else -> R.string.mute_mic
-                                    }
-                                ),
-                                variant = GlassButtonVariant.Plain,
-                                destructive = isPttMode,
-                                tint = Glisse.colors.fill,
-                            )
+                            // Switch from push-to-talk to a live microphone. Only offered in
+                            // push-to-talk: once live, the main microphone itself is the way back
+                            // (one control per action — two buttons doing the same thing read as
+                            // two different things). Neutral, not red: it is a mode, not a danger.
+                            if (isPttMode) {
+                                GlassButton(
+                                    onClick = { viewModel.toggleVoiceMode() },
+                                    icon = if (micMode == MicMode.VAD) Solar.Soundwave else Solar.MicBold,
+                                    contentDescription = stringResource(
+                                        if (micMode == MicMode.VAD) R.string.switch_to_voice_activation else R.string.unmute_mic
+                                    ),
+                                    variant = GlassButtonVariant.Plain,
+                                    tint = barContent,
+                                )
+                            }
 
-                            // Toggle Output Mute (Deafen)
+                            // Output mute: amber while muted, the app's colour for "muted".
                             GlassButton(
                                 onClick = { viewModel.toggleOutputMute() },
                                 icon = if (isOutputMuted) Solar.SpeakerOffBold else Solar.Speaker,
-                                contentDescription = stringResource(if (isOutputMuted) R.string.notif_unmute else R.string.notif_mute),
+                                contentDescription = stringResource(if (isOutputMuted) R.string.unmute_speaker else R.string.mute_speaker),
                                 variant = GlassButtonVariant.Plain,
-                                destructive = isOutputMuted,
-                                tint = barContent,
+                                tint = if (isOutputMuted) Glisse.colors.warning else barContent,
                             )
                         }
                     }

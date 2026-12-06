@@ -326,4 +326,7 @@
     <string name="status_mic_muted">麦克风已静音</string>
     <string name="error_address_required">请输入服务器地址</string>
     <string name="error_nickname_required">请输入昵称</string>
+    <string name="mute_speaker">静音扬声器</string>
+    <string name="unmute_speaker">取消扬声器静音</string>
+    <string name="switch_to_voice_activation">切换到语音激活</string>
 </resources>
