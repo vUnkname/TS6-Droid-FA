@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.scrollEdgeFade
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -128,6 +129,8 @@ fun AboutScreen(onBack: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        // Scroll edge effect under the top bar: no hard cut where the page meets it.
+                        .scrollEdgeFade(top = 18.dp)
                         .verticalScroll(rememberScrollState())
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp),

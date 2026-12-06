@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.scrollEdgeFade
 import dev.tsdroid.ui.component.AnchoredMenu
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.geometry.Rect
@@ -266,20 +267,15 @@ fun ConnectionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    // Content scrolling up under the title fades out instead of being cut off on a
-                    // hard line.
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black),
-                                startY = 0f,
-                                endY = 18.dp.toPx(),
-                            ),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
+                    // Scroll edge effect: content scrolling up under the title fades out instead of
+                    // being cut off on a hard line, and content scrolling down under the floating tab
+                    // bar fades away before it reaches the glass, so the bar never sits over
+                    // half-covered text.
+                    .scrollEdgeFade(
+                        top = 18.dp,
+                        bottomFadeStart = bottomClearance + 8.dp,
+                        bottomFadeEnd = navBarInset + 40.dp,
+                    ),
                 // Keep the off-screen tab composed: its scroll position and expansion state would
                 // otherwise reset every time the user swipes away and back.
                 beyondViewportPageCount = 1,
