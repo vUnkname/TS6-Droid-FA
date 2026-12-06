@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.foundation.selection.selectable
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -325,6 +326,8 @@ fun SettingsPage(
                     onValueChangeFinished = { scope.launch { settingsStore.setAudioGain(gainValue) } },
                     valueRange = 0.0f..8.0f,
                     steps = 31,
+                    label = stringResource(R.string.audio_gain),
+                    valueText = stringResource(R.string.gain_percent, (gainValue * 100).roundToInt()),
                 )
             }
             // Microphone gain (0% = mic off; above 100% a soft limiter prevents clipping).
@@ -343,6 +346,8 @@ fun SettingsPage(
                     onValueChangeFinished = { scope.launch { settingsStore.setMicGain(micGainValue) } },
                     valueRange = 0.0f..4.0f,
                     steps = 15,
+                    label = stringResource(R.string.mic_gain),
+                    valueText = stringResource(R.string.gain_percent, (micGainValue * 100).roundToInt()),
                 )
             }
             GlassSwitchRow(
@@ -399,6 +404,8 @@ fun SettingsPage(
                         },
                         valueRange = -70f..-15f,
                         steps = 54,
+                        label = stringResource(R.string.vad_threshold, thresholdValue.roundToInt()),
+                        valueText = "${thresholdValue.roundToInt()} dB",
                     )
                 }
             }
@@ -575,8 +582,9 @@ private fun OptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .defaultMinSize(minHeight = if (icon != null) 54.dp else 46.dp)
+            // selectable, not clickable: TalkBack then says "selected" / "not selected" too.
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .defaultMinSize(minHeight = if (icon != null) 54.dp else 48.dp)
             .padding(start = if (icon != null) 14.dp else 58.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -924,6 +932,8 @@ private fun WallpaperCacheRows(context: Context, wallpaper: ImageBitmap?) {
             onValueChangeFinished = { SettingsCacheSizeHelper.setMaxCacheSize(context, maxSize.longValue) },
             valueRange = 10f..500f,
             steps = 48,
+            label = stringResource(R.string.wallpaper_max_cache, maxSize.longValue),
+            valueText = "${maxSize.longValue} MB",
         )
     }
     GlassRow(

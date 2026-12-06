@@ -1,5 +1,8 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -352,6 +355,10 @@ fun GlassSlider(
     steps: Int = 0,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
+    /** What the slider sets, for TalkBack: the label shown above it. */
+    label: String? = null,
+    /** The value as it is shown on screen ("100%", "-6 dB"); without it TalkBack reads a share. */
+    valueText: String? = null,
 ) {
     val g = Glisse.colors
     val density = LocalDensity.current
@@ -394,6 +401,8 @@ fun GlassSlider(
             .height(36.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .semantics {
+                if (label != null) contentDescription = label
+                if (valueText != null) stateDescription = valueText
                 progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, steps)
                 setProgress { target ->
                     currentOnChange(snap(target))
@@ -591,7 +600,8 @@ fun GlassTextField(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = g.muted,
-                modifier = Modifier.padding(start = 14.dp, bottom = 6.dp),
+                // Spoken as the field's own name below, not as a separate stop.
+                modifier = Modifier.padding(start = 14.dp, bottom = 6.dp).clearAndSetSemantics {},
             )
         }
         Row(
@@ -617,8 +627,10 @@ fun GlassTextField(
                         color = g.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
+                val fieldName = label ?: placeholder
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
@@ -634,7 +646,10 @@ fun GlassTextField(
                     keyboardActions = keyboardActions,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { focused = it.isFocused },
+                        .onFocusChanged { focused = it.isFocused }
+                        // The label (or the placeholder when there is none) is the field's name, so
+                        // TalkBack says what the field is even once it holds a value.
+                        .semantics { if (fieldName != null) contentDescription = fieldName },
                 )
             }
             if (password) {

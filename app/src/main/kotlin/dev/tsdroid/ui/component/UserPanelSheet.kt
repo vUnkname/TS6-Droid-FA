@@ -331,6 +331,8 @@ private fun VolumeBlock(
                 onVolumeChange(it)
             },
             onValueChangeFinished = { onVolumeCommit(db) },
+            label = stringResource(R.string.user_volume),
+            valueText = formatDb(db, defaultLabel),
             valueRange = -30f..15f,
             steps = 44,
         )
