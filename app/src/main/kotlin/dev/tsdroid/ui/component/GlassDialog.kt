@@ -90,7 +90,7 @@ import dev.tsdroid.ui.theme.Glisse
  * plays its exit animation, and is removed once the panel reports through [finish] that it is gone.
  */
 @Stable
-internal class OverlayEntry(val key: Any, block: @Composable () -> Unit) {
+internal class OverlayEntry(val key: Any, val pushesBack: Boolean, block: @Composable () -> Unit) {
     var block by mutableStateOf(block)
     /** False once the owner has left: the panel animates out, then calls [finish]. */
     var visible by mutableStateOf(true)
@@ -110,14 +110,14 @@ class GlassOverlayHostState {
      */
     internal val entries = mutableStateListOf<OverlayEntry>()
 
-    internal fun show(key: Any, block: @Composable () -> Unit) {
+    internal fun show(key: Any, pushesBack: Boolean = false, block: @Composable () -> Unit) {
         val existing = entries.firstOrNull { it.key === key }
         if (existing != null) {
             existing.block = block
             // Shown again while it was still leaving: it turns round from where it is.
             existing.visible = true
         } else {
-            val entry = OverlayEntry(key, block)
+            val entry = OverlayEntry(key, pushesBack, block)
             entry.onFinished = { if (!entry.visible) entries.remove(entry) }
             entries.add(entry)
         }
@@ -129,6 +129,12 @@ class GlassOverlayHostState {
 
     /** True while any overlay is on screen (or arriving): what is under it must leave TalkBack's reach. */
     val hasVisible: Boolean get() = entries.any { it.visible }
+
+    /**
+     * True while a sheet is up. A sheet is a new layer of the same task, so the screen under it
+     * steps back, as a page sheet does on iOS; a dialog is only a question and leaves it in place.
+     */
+    val hasSheet: Boolean get() = entries.any { it.visible && it.pushesBack }
 }
 
 /**
@@ -454,7 +460,7 @@ fun GlassBottomSheet(
 
     val overlayKey = remember { Any() }
     SideEffect {
-        host.show(overlayKey) {
+        host.show(overlayKey, pushesBack = true) {
             GlassBottomSheetPanel(onDismissRequest, wallpaper, modifier, zIndex, body)
         }
     }

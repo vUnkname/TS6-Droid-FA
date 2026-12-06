@@ -1,5 +1,11 @@
 package dev.tsdroid
 
+import dev.tsdroid.ui.theme.rememberReduceMotion
+import dev.tsdroid.ui.theme.GlisseMotion
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.os.Bundle
 import android.content.Context
@@ -90,9 +96,27 @@ class MainActivity : ComponentActivity() {
                             CompositionLocalProvider(LocalGlassOverlayHost provides overlayHost) {
                                 // A dialog or sheet is modal: while one is up, TalkBack must not walk
                                 // into the screen under its scrim (Compose semantics ignore covering).
+                                // Under a sheet the screen steps back a little and rounds its
+                                // corners, so the sheet reads as a layer on top of it. Reduced
+                                // motion leaves it where it is.
+                                val reduceMotion = rememberReduceMotion()
+                                val pushBack by animateFloatAsState(
+                                    targetValue = if (overlayHost.hasSheet && !reduceMotion) 1f else 0f,
+                                    animationSpec = GlisseMotion.standard(),
+                                    label = "pushBack",
+                                )
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .graphicsLayer {
+                                            if (pushBack > 0f) {
+                                                val scale = 1f - (1f - PUSHED_BACK_SCALE) * pushBack
+                                                scaleX = scale
+                                                scaleY = scale
+                                                shape = RoundedCornerShape((PUSHED_BACK_CORNER * pushBack).dp)
+                                                clip = true
+                                            }
+                                        }
                                         .then(if (overlayHost.hasVisible) Modifier.clearAndSetSemantics {} else Modifier),
                                 ) {
                                     AppNavigation(
@@ -133,3 +157,7 @@ class MainActivity : ComponentActivity() {
         TsConnectionService.instance?.setAppInForeground(false)
     }
 }
+
+/** How far the screen steps back under a sheet, and how round its corners get. */
+private const val PUSHED_BACK_SCALE = 0.96f
+private const val PUSHED_BACK_CORNER = 24f
