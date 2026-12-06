@@ -1,6 +1,19 @@
 package dev.tsdroid.ui.component
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import dev.tsdroid.ui.theme.rememberReduceMotion
+import dev.tsdroid.ui.theme.GlisseMotion
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -46,18 +58,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.tsdroid.ui.theme.Glisse
-import kotlin.math.roundToInt
 
 /**
- * The screen's overlay slot: at most one [GlassDialog] draws here at a time.
- *
- * A single slot is enough because every dialog in the app is modal — no screen opens a second one
- * while the first is still up.
+ * One overlay on the screen. It stays in the host after its owner leaves the composition, while it
+ * plays its exit animation, and is removed once the panel reports through [finish] that it is gone.
+ */
+@Stable
+internal class OverlayEntry(val key: Any, block: @Composable () -> Unit) {
+    var block by mutableStateOf(block)
+    /** False once the owner has left: the panel animates out, then calls [finish]. */
+    var visible by mutableStateOf(true)
+    internal var onFinished: () -> Unit = {}
+    fun finish() = onFinished()
+}
+
+/**
+ * The screen's overlay slot.
  */
 @Stable
 class GlassOverlayHostState {
@@ -66,17 +85,40 @@ class GlassOverlayHostState {
      * (the channel picker over the connection sheet) must cover the sheet, and closing it must give
      * the sheet back instead of clearing the screen.
      */
-    internal val entries = mutableStateListOf<Pair<Any, @Composable () -> Unit>>()
+    internal val entries = mutableStateListOf<OverlayEntry>()
 
     internal fun show(key: Any, block: @Composable () -> Unit) {
-        val index = entries.indexOfFirst { it.first === key }
-        if (index >= 0) entries[index] = key to block else entries.add(key to block)
+        val existing = entries.firstOrNull { it.key === key }
+        if (existing != null) {
+            existing.block = block
+            // Shown again while it was still leaving: it turns round from where it is.
+            existing.visible = true
+        } else {
+            val entry = OverlayEntry(key, block)
+            entry.onFinished = { if (!entry.visible) entries.remove(entry) }
+            entries.add(entry)
+        }
     }
 
     internal fun clear(key: Any) {
-        entries.removeAll { it.first === key }
+        entries.firstOrNull { it.key === key }?.visible = false
     }
 }
+
+/**
+ * What a panel needs to animate itself in and out: whether it should be on screen, and whom to tell
+ * when its exit animation is over.
+ */
+@Stable
+internal class OverlayPresence(visible: () -> Boolean, val onExited: () -> Unit) {
+    private val visibleRead = visible
+    val visible: Boolean get() = visibleRead()
+}
+
+private val LocalOverlayPresence = compositionLocalOf<OverlayPresence?> { null }
+
+/** In-place panels (no host) are only ever on screen: they enter, and leave with their owner. */
+private val AlwaysPresent = OverlayPresence(visible = { true }, onExited = {})
 
 @Composable
 fun rememberGlassOverlayHostState(): GlassOverlayHostState = remember { GlassOverlayHostState() }
@@ -97,7 +139,12 @@ val LocalGlassOverlayHost = compositionLocalOf<GlassOverlayHostState?> { null }
  */
 @Composable
 fun GlassOverlayHost(state: GlassOverlayHostState) {
-    state.entries.forEach { (entryKey, block) -> key(entryKey) { block() } }
+    state.entries.forEach { entry ->
+        key(entry.key) {
+            val presence = remember(entry) { OverlayPresence(visible = { entry.visible }, onExited = entry::finish) }
+            CompositionLocalProvider(LocalOverlayPresence provides presence) { entry.block() }
+        }
+    }
 }
 
 /**
@@ -175,18 +222,41 @@ private fun GlassDialogPanel(
     dismissButton: (@Composable () -> Unit)?,
     confirmButton: (@Composable () -> Unit)?,
 ) {
-    // Without this a dialog the user cannot dismiss with the back gesture is a trap.
-    BackHandler(enabled = true) { onDismissRequest() }
+    val presence = LocalOverlayPresence.current ?: AlwaysPresent
+    val visible = presence.visible
+    val reduceMotion = rememberReduceMotion()
+
+    // 0 = gone, 1 = on screen. One spring drives the scrim and the panel together, and it always
+    // starts from where the dialog is now, so closing a dialog that is still arriving turns it round
+    // instead of finishing the entrance first.
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            progress.animateTo(1f, GlisseMotion.standard())
+        } else {
+            progress.animateTo(0f, GlisseMotion.standard())
+            presence.onExited()
+        }
+    }
+
+    // Without this a dialog the user cannot dismiss with the back gesture is a trap. A dialog on its
+    // way out no longer takes the gesture: it belongs to whatever is underneath.
+    BackHandler(enabled = visible) { onDismissRequest() }
 
     Box(modifier = modifier.fillMaxSize().zIndex(zIndex)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = progress.value }
                 .background(Glisse.colors.scrim)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismissRequest,
+                .then(
+                    if (visible) {
+                        Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissRequest,
+                        )
+                    } else Modifier
                 ),
         )
         LiquidGlassPanel(
@@ -195,7 +265,17 @@ private fun GlassDialogPanel(
                 // Stays centred in the space above the keyboard when a field in it is typed in.
                 .imePadding()
                 .padding(horizontal = 28.dp)
-                .widthIn(max = 400.dp),
+                .widthIn(max = 400.dp)
+                // Materialises rather than just fading: the pane grows into place from a little
+                // smaller and leaves the same way (Apple: "if something disappears one way, we expect
+                // it to emerge from where it came"). With reduced motion it only fades.
+                .graphicsLayer {
+                    val p = progress.value
+                    alpha = p
+                    val scale = if (reduceMotion) 1f else DIALOG_START_SCALE + (1f - DIALOG_START_SCALE) * p
+                    scaleX = scale
+                    scaleY = scale
+                },
             wallpaper = wallpaper,
             shape = shape,
             elevation = 24.dp,
@@ -227,6 +307,9 @@ private fun GlassDialogPanel(
         }
     }
 }
+
+/** How small a dialog starts before it grows into place. */
+private const val DIALOG_START_SCALE = 0.92f
 
 /**
  * A button for [GlassDialog]'s action row: fills its slot, `--lg-dialog-action` glass, or the accent
@@ -295,22 +378,98 @@ private fun GlassBottomSheetPanel(
     zIndex: Float,
     body: @Composable ColumnScope.() -> Unit,
 ) {
-    BackHandler(enabled = true) { onDismissRequest() }
+    val presence = LocalOverlayPresence.current ?: AlwaysPresent
+    val visible = presence.visible
+    val reduceMotion = rememberReduceMotion()
+    val scope = rememberCoroutineScope()
 
-    // Drag-to-dismiss. The offset is plain state while the finger is down (the sheet has to track
-    // it exactly, which an animation cannot do), and is animated back only on release.
-    var dragOffset by remember { mutableFloatStateOf(0f) }
-    val dismissThresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
+    // How far the sheet is pushed down from its resting place, in px: the one value the finger and
+    // every animation write to. Animations always start from it, so the sheet can be caught and
+    // thrown back at any moment, mid-entrance or mid-exit included.
+    var offset by remember { mutableFloatStateOf(0f) }
+    // The distance that takes the sheet fully off screen: from its top edge to the bottom of the
+    // container. Zero until the first layout pass.
+    var travel by remember { mutableFloatStateOf(0f) }
+    // Under reduced motion the sheet fades in place instead of travelling.
+    val fade = remember { Animatable(if (reduceMotion) 0f else 1f) }
+    var animation by remember { mutableStateOf<Job?>(null) }
+    // The finger's speed when it let go, handed to the exit so a flick carries straight through.
+    var releaseVelocity by remember { mutableFloatStateOf(0f) }
+    var entered by remember { mutableStateOf(false) }
+    // While the finger is past the resting place, the finger's own travel (the sheet follows it
+    // less and less: rubber-banding).
+    var fingerOffset by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
 
-    Box(modifier = modifier.fillMaxSize().zIndex(zIndex)) {
+    fun animateOffset(target: Float, spec: AnimationSpec<Float>, velocity: Float = 0f, then: () -> Unit = {}) {
+        animation?.cancel()
+        animation = scope.launch {
+            animate(initialValue = offset, targetValue = target, initialVelocity = velocity, animationSpec = spec) { value, _ ->
+                offset = value
+            }
+            then()
+        }
+    }
+
+    LaunchedEffect(visible, travel) {
+        if (travel <= 0f) {
+            // Never laid out: there is nothing to animate out of the way.
+            if (!visible) presence.onExited()
+            return@LaunchedEffect
+        }
+        if (visible) {
+            when {
+                reduceMotion -> {
+                    entered = true
+                    fade.animateTo(1f, tween(FADE_MILLIS))
+                }
+                !entered -> {
+                    entered = true
+                    offset = travel
+                    animateOffset(0f, GlisseMotion.standard())
+                }
+                // Shown again while it was leaving: back up from wherever it is.
+                offset != 0f && !dragging -> animateOffset(0f, GlisseMotion.standard())
+            }
+        } else if (reduceMotion) {
+            animation?.cancel()
+            fade.animateTo(0f, tween(FADE_MILLIS))
+            presence.onExited()
+        } else {
+            // Out the way it came in. After a flick the drawer spring carries the finger's speed.
+            val velocity = releaseVelocity
+            animateOffset(
+                target = travel,
+                spec = if (velocity > 0f) GlisseMotion.momentum() else GlisseMotion.standard(),
+                velocity = velocity,
+                then = presence.onExited,
+            )
+        }
+    }
+
+    // A sheet on its way out no longer takes the back gesture.
+    BackHandler(enabled = visible) { onDismissRequest() }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .zIndex(zIndex),
+    ) {
+        // The scrim follows the sheet the whole way, finger included: half dragged away, half dimmed.
+        val shown = if (travel > 0f) (1f - offset / travel).coerceIn(0f, 1f) else 0f
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = shown * fade.value }
                 .background(Glisse.colors.scrim)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismissRequest,
+                .then(
+                    if (visible) {
+                        Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissRequest,
+                        )
+                    } else Modifier
                 ),
         )
         LiquidGlassPanel(
@@ -322,21 +481,49 @@ private fun GlassBottomSheetPanel(
                 .padding(8.dp)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .offset { IntOffset(0, dragOffset.roundToInt()) }
+                .onGloballyPositioned { coordinates ->
+                    val parentHeight = coordinates.parentLayoutCoordinates?.size?.height ?: 0
+                    val top = coordinates.positionInParent().y
+                    val distance = (parentHeight - top).coerceAtLeast(0f)
+                    if (distance > 0f && distance != travel) travel = distance
+                }
+                .graphicsLayer {
+                    // Hidden until it knows how far it has to travel, so it never flashes in place.
+                    alpha = if (travel > 0f) fade.value else 0f
+                    translationY = offset
+                }
                 .draggable(
                     orientation = Orientation.Vertical,
-                    state = rememberDraggableState { delta ->
-                        dragOffset = (dragOffset + delta).coerceAtLeast(0f)
+                    enabled = visible,
+                    onDragStarted = {
+                        // Caught mid-flight: stop where it is and follow the finger from there.
+                        animation?.cancel()
+                        dragging = true
+                        fingerOffset = offset
                     },
-                    onDragStopped = {
-                        if (dragOffset > dismissThresholdPx) {
+                    state = rememberDraggableState { delta ->
+                        // 1:1 downwards; upwards past the resting place it resists more the further
+                        // it goes instead of stopping dead.
+                        fingerOffset += delta
+                        offset = if (fingerOffset >= 0f) fingerOffset
+                        else -GlisseMotion.rubberBand(-fingerOffset, travel.coerceAtLeast(1f))
+                    },
+                    onDragStopped = { velocity ->
+                        dragging = false
+                        // Decide from where the flick would come to rest, not from where the finger
+                        // let go: a short quick flick dismisses, a long slow drag that stops does not.
+                        val projected = offset + GlisseMotion.project(velocity)
+                        if (travel > 0f && projected > travel * DISMISS_FRACTION) {
+                            releaseVelocity = velocity.coerceAtLeast(0f)
                             onDismissRequest()
-                        } else {
-                            // Suspend animation: no scope needed, and it runs to completion
-                            // before the next drag can start.
-                            animate(initialValue = dragOffset, targetValue = 0f) { value, _ ->
-                                dragOffset = value
+                            // The owner may refuse to close (a download still running): settle back.
+                            withFrameNanos { }
+                            if (presence.visible) {
+                                releaseVelocity = 0f
+                                animateOffset(0f, GlisseMotion.momentum(), velocity)
                             }
+                        } else {
+                            animateOffset(0f, GlisseMotion.momentum(), velocity)
                         }
                     },
                 ),
@@ -353,8 +540,7 @@ private fun GlassBottomSheetPanel(
                         .padding(top = 8.dp)
                         .padding(bottom = 20.dp),
                 ) {
-                    // Grabber: the drag affordance Material's sheet draws, so the sheet still
-                    // reads as draggable now that it is our own panel.
+                    // Grabber: says the sheet can be dragged.
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
@@ -369,3 +555,9 @@ private fun GlassBottomSheetPanel(
         }
     }
 }
+
+/** Past this share of its height (projected from the flick), a released sheet is dismissed. */
+private const val DISMISS_FRACTION = 0.5f
+
+/** The cross-fade that replaces the slide under reduced motion. */
+private const val FADE_MILLIS = 200

@@ -972,10 +972,11 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var downloadError by remember { mutableStateOf<String?>(null) }
 
-    if (showUpdateDialog && updateInfo != null) {
+    val shownUpdate = updateInfo
+    if (showUpdateDialog && shownUpdate != null) {
         GlassDialog(
             onDismissRequest = { if (!isDownloading) { showUpdateDialog = false } },
-            title = stringResource(R.string.update_available, updateInfo!!.versionName),
+            title = stringResource(R.string.update_available, shownUpdate.versionName),
             wallpaper = wallpaper,
             body = {
                 Column(
@@ -1003,7 +1004,7 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = Glisse.colors.destructive)
                         }
                     } else {
-                        val changelog = updateInfo!!.changelog
+                        val changelog = shownUpdate.changelog
                         if (changelog.isBlank()) {
                             Text(
                                 text = stringResource(R.string.update_no_changelog),
@@ -1033,7 +1034,7 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                             scope.launch {
                                 dev.tsdroid.update.InAppUpdater.downloadAndInstall(
                                     context = context,
-                                    downloadUrl = updateInfo!!.downloadUrl,
+                                    downloadUrl = shownUpdate.downloadUrl,
                                     onProgress = { progress ->
                                         downloadProgress = progress.progress
                                         if (progress.state == dev.tsdroid.update.InAppUpdater.DownloadState.FAILED) {
