@@ -410,11 +410,19 @@ fun ConnectionScreen(
                     shape = CircleShape,
                     elevation = 12.dp,
                 ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    // The screen's one primary action: colour on the background, a white symbol on it
+                    // (Apple: on glass, colour the background rather than the symbol).
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(4.dp)
+                            .background(Glisse.colors.fillSolid, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(
                             Solar.Add,
                             contentDescription = stringResource(R.string.manual_connection),
-                            tint = Glisse.colors.fill,
+                            tint = Color.White,
                             modifier = Modifier.size(IconSize.Large),
                         )
                     }
@@ -664,7 +672,8 @@ private fun BookmarkCard(
                 onClick = onConnect,
                 text = stringResource(R.string.connect),
                 size = GlassControlSize.Small,
-                tint = Glisse.colors.fill,
+                // Neutral glass: a blue label on every row would spend the accent on a whole column
+                // of equal buttons (Apple: tint the one primary action, never a row of them).
                 enabled = connectEnabled,
             )
             var anchor by remember { mutableStateOf(Rect.Zero) }
