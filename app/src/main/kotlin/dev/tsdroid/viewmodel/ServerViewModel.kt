@@ -1,5 +1,6 @@
 package dev.tsdroid.viewmodel
 
+import dev.tsdroid.ui.component.GlassNotice
 import android.app.Application
 import android.content.ContentValues
 import android.content.Context
@@ -9,7 +10,6 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -528,7 +528,7 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
             viewModelScope.launch {
                 service.tsClient.commandErrors.collect { message ->
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(getApplication(), message, Toast.LENGTH_SHORT).show()
+                        GlassNotice.show(message)
                     }
                     rollbackLastPendingEcho()
                 }
@@ -1326,7 +1326,7 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
             contentValues.put(MediaStore.Downloads.IS_PENDING, 0)
             context.contentResolver.update(uri, contentValues, null, null)
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, context.getString(R.string.file_saved, fileName), Toast.LENGTH_SHORT).show()
+                GlassNotice.show(context.getString(R.string.file_saved, fileName))
             }
             uri
         } catch (e: Exception) {

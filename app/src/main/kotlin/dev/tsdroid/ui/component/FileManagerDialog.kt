@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -174,7 +173,7 @@ fun FileManagerDialog(
             }
             when {
                 data != null && fileName != null -> onUploadFile(fileName!!, data!!)
-                tooLarge -> Toast.makeText(context, R.string.file_too_large, Toast.LENGTH_SHORT).show()
+                tooLarge -> GlassNotice.show(context, R.string.file_too_large)
                 // else: unreadable content — previously silent, kept silent
             }
         }

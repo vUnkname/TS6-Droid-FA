@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.GlassNotice
 import androidx.compose.foundation.selection.selectable
 import android.app.Activity
 import android.content.Context
@@ -9,7 +10,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -213,11 +213,7 @@ fun SettingsPage(
                         false
                     }
                 }
-                Toast.makeText(
-                    context,
-                    if (ok) R.string.identity_export_success else R.string.identity_export_failed,
-                    Toast.LENGTH_LONG,
-                ).show()
+                GlassNotice.show(context, if (ok) R.string.identity_export_success else R.string.identity_export_failed, long = true)
             }
         }
     }
@@ -237,9 +233,9 @@ fun SettingsPage(
                 }
                 if (ok) {
                     identityUid = withContext(Dispatchers.IO) { identityStore.readUniqueId() }
-                    Toast.makeText(context, R.string.identity_import_success, Toast.LENGTH_LONG).show()
+                    GlassNotice.show(context, R.string.identity_import_success, long = true)
                 } else {
-                    Toast.makeText(context, R.string.identity_import_failed, Toast.LENGTH_LONG).show()
+                    GlassNotice.show(context, R.string.identity_import_failed, long = true)
                 }
             }
         }
@@ -269,11 +265,7 @@ fun SettingsPage(
                     if (enabled && !canDrawOverlays(context)) {
                         // The window cannot appear without this, and only the system settings can
                         // grant it — so say why, and open that page.
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.overlay_permission_needed),
-                            Toast.LENGTH_LONG,
-                        ).show()
+                        GlassNotice.show(context.getString(R.string.overlay_permission_needed), long = true)
                         context.startActivity(
                             Intent(
                                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -707,7 +699,7 @@ private fun CustomBackgroundRows(context: Context, wallpaper: ImageBitmap?) {
                     showCropScreen = true
                 }
             } catch (_: Exception) {
-                Toast.makeText(context, context.getString(R.string.custom_bg_load_error), Toast.LENGTH_SHORT).show()
+                GlassNotice.show(context.getString(R.string.custom_bg_load_error))
             }
         }
     }
@@ -732,7 +724,7 @@ private fun CustomBackgroundRows(context: Context, wallpaper: ImageBitmap?) {
                         scope.launch {
                             dev.tsdroid.ui.component.AnimeWallpaperState.refreshCustomBackground(context)
                         }
-                        Toast.makeText(context, context.getString(R.string.custom_bg_saved), Toast.LENGTH_SHORT).show()
+                        GlassNotice.show(context.getString(R.string.custom_bg_saved))
                     }
                     cropBitmap?.recycle()
                     cropBitmap = null
@@ -844,7 +836,7 @@ private fun WallpaperCacheRows(context: Context, wallpaper: ImageBitmap?) {
                 } else {
                     context.getString(R.string.wallpaper_export_failed)
                 }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                GlassNotice.show(message)
             }
         }
 

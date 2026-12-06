@@ -1,5 +1,6 @@
 package dev.tsdroid
 
+import dev.tsdroid.ui.component.GlassNoticeHost
 import dev.tsdroid.ui.theme.rememberReduceMotion
 import dev.tsdroid.ui.theme.GlisseMotion
 import androidx.compose.ui.unit.dp
@@ -129,6 +130,8 @@ class MainActivity : ComponentActivity() {
                             GlassOverlayHost(overlayHost)
                         }
                     }
+                    // Short notices land above sheets and dialogs too.
+                    GlassNoticeHost()
                     // Sits above everything, including the splash: an uncaught exception
                     // from the previous run is written by TsDroidApp and surfaced here so
                     // users without adb can still report the stack.

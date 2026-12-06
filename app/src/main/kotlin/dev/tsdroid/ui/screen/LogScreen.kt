@@ -1,6 +1,6 @@
 package dev.tsdroid.ui.screen
 
-import android.widget.Toast
+import dev.tsdroid.ui.component.GlassNotice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,7 +115,7 @@ fun LogViewerDialog(onDismiss: () -> Unit) {
                         GlassButton(
                             onClick = {
                                 clipboard.setText(AnnotatedString(AppLog.lines.joinToString("\n")))
-                                Toast.makeText(context, R.string.common_copied, Toast.LENGTH_SHORT).show()
+                                GlassNotice.show(context, R.string.common_copied)
                             },
                             icon = Solar.Copy,
                             contentDescription = stringResource(R.string.common_copy),

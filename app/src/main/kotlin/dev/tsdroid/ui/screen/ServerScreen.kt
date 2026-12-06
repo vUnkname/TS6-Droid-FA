@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.GlassNotice
 import dev.tsdroid.ui.component.swipeDownToDismiss
 import dev.tsdroid.ui.component.rememberSwipeDismissState
 import dev.tsdroid.ui.component.scrollEdgeFade
@@ -14,7 +15,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.role
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -259,7 +259,7 @@ fun ServerScreen(
             else ->
                 context.getString(R.string.whisper_list_full, WhisperRouting.MAX_TARGETS)
         }
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        GlassNotice.show(message)
     }
 
     val whisperSelectedMembers = whisperTargets.clients.map { key ->
@@ -452,11 +452,7 @@ fun ServerScreen(
                                 // otherwise keep a stale "no targets" answer forever.
                                 onHold = {
                                     if (!viewModel.beginWhisperHold()) {
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.whisper_need_targets),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
+                                        GlassNotice.show(context.getString(R.string.whisper_need_targets))
                                     }
                                 },
                                 onRelease = { viewModel.endWhisperHold() },
@@ -566,7 +562,7 @@ fun ServerScreen(
                                 WhisperRouting.MAX_TARGETS,
                             )
                     }
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    GlassNotice.show(message)
                 },
                 onWhisperClick = { user -> toggleWhisperWithFeedback(user) },
                 mutedUserIds = mutedUserIds,
@@ -730,20 +726,12 @@ fun ServerScreen(
             onToggleGroup = { groupId ->
                 // A group is one entry, so the cap only refuses a full list.
                 if (!viewModel.toggleGroupWhisper(groupId)) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.whisper_list_full, WhisperRouting.MAX_TARGETS),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    GlassNotice.show(context.getString(R.string.whisper_list_full, WhisperRouting.MAX_TARGETS))
                 }
             },
             onToggleChannel = { channelId ->
                 if (!viewModel.toggleChannelWhisper(channelId)) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.whisper_list_full, WhisperRouting.MAX_TARGETS),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    GlassNotice.show(context.getString(R.string.whisper_list_full, WhisperRouting.MAX_TARGETS))
                 }
             },
             onRemoveMember = { key ->
@@ -961,7 +949,7 @@ fun ChatPanel(
             }
             when {
                 data != null && fileName != null -> onUploadFile(fileName!!, data!!)
-                tooLarge -> Toast.makeText(context, R.string.file_too_large, Toast.LENGTH_SHORT).show()
+                tooLarge -> GlassNotice.show(context, R.string.file_too_large)
             }
         }
     }
