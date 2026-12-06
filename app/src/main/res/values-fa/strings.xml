@@ -319,4 +319,8 @@
     <string name="a11y_sheet">برگه</string>
     <string name="a11y_menu">منو</string>
     <string name="a11y_sheet_grabber">دستگیره برگه</string>
+    <string name="a11y_on_air">میکروفون باز است</string>
+    <string name="a11y_off_air">میکروفون بسته است</string>
+    <string name="a11y_toggle_talk">شروع یا پایان صحبت</string>
+    <string name="a11y_toggle_whisper">شروع یا پایان نجوا</string>
 </resources>

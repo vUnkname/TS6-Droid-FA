@@ -319,4 +319,8 @@
     <string name="a11y_sheet">Sheet</string>
     <string name="a11y_menu">Menu</string>
     <string name="a11y_sheet_grabber">Sheet grabber</string>
+    <string name="a11y_on_air">On air</string>
+    <string name="a11y_off_air">Off</string>
+    <string name="a11y_toggle_talk">Start or stop talking</string>
+    <string name="a11y_toggle_whisper">Start or stop whispering</string>
 </resources>

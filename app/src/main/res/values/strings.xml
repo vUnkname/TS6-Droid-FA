@@ -319,4 +319,8 @@
     <string name="a11y_sheet">Feuille</string>
     <string name="a11y_menu">Menu</string>
     <string name="a11y_sheet_grabber">Poignée de la feuille</string>
+    <string name="a11y_on_air">Micro ouvert</string>
+    <string name="a11y_off_air">Micro fermé</string>
+    <string name="a11y_toggle_talk">Parler ou arrêter</string>
+    <string name="a11y_toggle_whisper">Chuchoter ou arrêter</string>
 </resources>

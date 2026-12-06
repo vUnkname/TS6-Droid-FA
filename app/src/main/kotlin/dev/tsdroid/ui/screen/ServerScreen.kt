@@ -1,5 +1,9 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.role
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1280,10 +1284,28 @@ private fun HoldToTalkButton(onPressChange: (Boolean) -> Unit) {
     // callback has to be read through this reference on every press.
     val latest by rememberUpdatedState(onPressChange)
     val haptics = rememberHaptics()
+    val onAir = stringResource(R.string.a11y_on_air)
+    val offAir = stringResource(R.string.a11y_off_air)
+    val toggleLabel = stringResource(R.string.a11y_toggle_talk)
     MainMicCircle(
         active = isPressed,
         contentDescription = stringResource(R.string.push_to_talk),
-        modifier = Modifier.pointerInput(Unit) {
+        modifier = Modifier
+            // Holding is a gesture TalkBack, Switch Access and Voice Access cannot perform (Apple:
+            // offer alternatives to gestures). For them the button latches: one activation opens
+            // the microphone, the next closes it. Touch stays press-and-hold.
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = if (isPressed) onAir else offAir
+                onClick(label = toggleLabel) {
+                    val next = !isPressed
+                    isPressed = next
+                    haptics.perform(if (next) Haptic.GestureStart else Haptic.GestureEnd)
+                    latest(next)
+                    true
+                }
+            }
+            .pointerInput(Unit) {
             detectTapGestures(
                 onPress = {
                     // The microphone opening and closing is the one moment here worth feeling:
@@ -1324,12 +1346,35 @@ private fun WhisperHoldMic(
     val latestHold by rememberUpdatedState(onHold)
     val latestRelease by rememberUpdatedState(onRelease)
     val haptics = rememberHaptics()
+    val onAir = stringResource(R.string.a11y_on_air)
+    val offAir = stringResource(R.string.a11y_off_air)
+    val toggleLabel = stringResource(R.string.a11y_toggle_whisper)
 
     Box(
         modifier = Modifier
             .size(GlassControlSize.Medium.height)
             .clip(CircleShape)
             .background(if (pressed) g.warning.copy(alpha = 0.2f) else Color.Transparent)
+            // Same latch as push-to-talk for assistive technology: activate to start, again to stop.
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = if (pressed) onAir else offAir
+                if (enabled) {
+                    onClick(label = toggleLabel) {
+                        if (pressed) {
+                            latestRelease()
+                            haptics.perform(Haptic.GestureEnd)
+                        } else {
+                            haptics.perform(Haptic.GestureStart)
+                            latestHold()
+                        }
+                        pressed = !pressed
+                        true
+                    }
+                } else {
+                    disabled()
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {

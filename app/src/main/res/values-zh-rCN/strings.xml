@@ -318,4 +318,8 @@
     <string name="a11y_sheet">面板</string>
     <string name="a11y_menu">菜单</string>
     <string name="a11y_sheet_grabber">面板拖动条</string>
+    <string name="a11y_on_air">正在发言</string>
+    <string name="a11y_off_air">未发言</string>
+    <string name="a11y_toggle_talk">开始或停止发言</string>
+    <string name="a11y_toggle_whisper">开始或停止悄悄话</string>
 </resources>
