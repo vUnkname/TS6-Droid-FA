@@ -374,7 +374,9 @@ private fun DialogActions(
             layout(width, height) {
                 var x = 0
                 placeables.forEach { p ->
-                    p.place(x, (height - p.height) / 2)
+                    // Relative, so right-to-left languages get the mirrored order: the confirm
+                    // button on the leading (left) side, where an RTL reader finishes the row.
+                    p.placeRelative(x, (height - p.height) / 2)
                     x += half + gap
                 }
             }
@@ -385,7 +387,7 @@ private fun DialogActions(
             layout(width, height) {
                 var y = 0
                 placeables.forEach { p ->
-                    p.place(0, y)
+                    p.placeRelative(0, y)
                     y += p.height + gap
                 }
             }
