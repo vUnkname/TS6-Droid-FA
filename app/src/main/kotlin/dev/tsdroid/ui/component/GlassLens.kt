@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 
@@ -26,6 +27,14 @@ internal object GlassLens {
     /** A capsule's soft shadow, like CSS `0 [dy] [blur] color`, drawn under whatever comes next. */
     fun DrawScope.capsuleShadow(color: Color, blur: Float, dy: Float, size: Size = this.size, topLeft: Offset = Offset.Zero) {
         if (color.alpha <= 0f || blur <= 0f) return
+        // Like a CSS box-shadow, only outside the shape: under clear glass it must not show through.
+        val shape = Path().apply {
+            addRoundRect(RoundRect(topLeft.x, topLeft.y, topLeft.x + size.width, topLeft.y + size.height, CornerRadius(size.minDimension / 2f)))
+        }
+        clipPath(shape, clipOp = ClipOp.Difference) { drawShadowLayer(color, blur, dy, size, topLeft) }
+    }
+
+    private fun DrawScope.drawShadowLayer(color: Color, blur: Float, dy: Float, size: Size, topLeft: Offset) {
         drawIntoCanvas { canvas ->
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = android.graphics.Color.TRANSPARENT

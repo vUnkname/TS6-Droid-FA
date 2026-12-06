@@ -118,6 +118,8 @@ fun GlassSwitch(
             val reach = 24.dp.toPx()
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = true)
+                // The touch is the switch's: the row around it must not light up as if pressed.
+                down.consume()
                 val from = if (currentChecked) 1f else 0f
                 if (!reduceMotion) scope.launch { lift.animateTo(1f, GlisseMotion.lift) }
                 var moved = false
@@ -229,13 +231,7 @@ fun GlassSwitch(
                     val insetH = height * 0.75f * (0.525f + 0.45f * l)
                     clipPathCapsule(topLeft, thumbSize) {
                         drawRoundRect(
-                            color = lerp(Color.White, trackColour.copy(alpha = 1f), 0.25f).copy(alpha = 0.18f * l),
-                            topLeft = topLeft,
-                            size = thumbSize,
-                            cornerRadius = radius,
-                        )
-                        drawRoundRect(
-                            color = trackColour.copy(alpha = (trackColour.alpha + 0.35f).coerceAtMost(1f) * l),
+                            color = trackColour.copy(alpha = trackColour.alpha * l),
                             topLeft = Offset(size.width / 2f - insetW / 2f, cy - insetH / 2f),
                             size = Size(insetW, insetH),
                             cornerRadius = CornerRadius(insetH / 2f),
