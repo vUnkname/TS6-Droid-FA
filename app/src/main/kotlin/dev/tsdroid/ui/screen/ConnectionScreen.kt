@@ -1,5 +1,8 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.AnchoredMenu
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.geometry.Rect
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -145,8 +148,7 @@ fun ConnectionScreen(
     // Frosted bookmark menu: which bookmark it belongs to, and the button it hangs from — both in
     // root pixels, because the menu is positioned by hand inside this composition.
     var menuIndex by remember { mutableStateOf<Int?>(null) }
-    var menuAnchorRight by remember { mutableFloatStateOf(0f) }
-    var menuAnchorBottom by remember { mutableFloatStateOf(0f) }
+    var menuAnchor by remember { mutableStateOf(Rect.Zero) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
 
     // The menu lives inside this screen instead of a window of its own, so it has to claim the back
@@ -320,13 +322,12 @@ fun ConnectionScreen(
                                     connectEnabled = !isConnecting,
                                     wallpaper = backdrop,
                                     onConnect = { viewModel.connectBookmark(bookmark, onConnectedByHand) },
-                                    onMore = { right, bottom ->
+                                    onMore = { bounds ->
                                         // The menu itself is drawn at the root of this screen, further
                                         // down: a DropdownMenu lives in its own window, where there is
                                         // no wallpaper to frost.
                                         menuIndex = index
-                                        menuAnchorRight = right
-                                        menuAnchorBottom = bottom
+                                        menuAnchor = bounds
                                     },
                                 )
                             }
@@ -496,9 +497,14 @@ fun ConnectionScreen(
 
         // Bookmark menu, drawn here rather than as a DropdownMenu: a popup lives in its own window,
         // where there is no wallpaper behind it to frost. Same material as the cards, hung from the
-        // button it belongs to.
-        menuIndex?.let { index ->
-            Box(modifier = Modifier.fillMaxSize().zIndex(3f)) {
+        // button it belongs to, and it grows out of that button and shrinks back into it.
+        val menuRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        AnchoredMenu(
+            target = menuIndex,
+            anchor = menuAnchor.center,
+            modifier = Modifier.fillMaxSize().zIndex(3f),
+        ) { index, cardModifier ->
+            Box(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -518,12 +524,15 @@ fun ConnectionScreen(
                         .offset {
                             val menuWidthPx = MenuWidth.toPx()
                             val maxX = (rootSize.width - menuWidthPx).coerceAtLeast(0f)
+                            // Hung from the button's outer edge (its right one, or its left one in
+                            // RTL, where the button sits on the left), kept on screen both ways.
+                            val x = if (menuRtl) menuAnchor.left else menuAnchor.right - menuWidthPx
                             IntOffset(
-                                // Hung from the button's end edge, kept on screen in both directions.
-                                x = (menuAnchorRight - menuWidthPx).coerceIn(0f, maxX).toInt(),
-                                y = menuAnchorBottom.toInt() + 6.dp.roundToPx(),
+                                x = x.coerceIn(0f, maxX).toInt(),
+                                y = menuAnchor.bottom.toInt() + 6.dp.roundToPx(),
                             )
-                        },
+                        }
+                        .then(cardModifier),
                     wallpaper = backdrop,
                     shape = RoundedCornerShape(20.dp),
                     elevation = 16.dp,
@@ -567,8 +576,8 @@ private fun BookmarkCard(
     connectEnabled: Boolean,
     wallpaper: ImageBitmap?,
     onConnect: () -> Unit,
-    /** Gets the overflow button's end and bottom edges in root pixels, where the menu hangs from. */
-    onMore: (right: Float, bottom: Float) -> Unit,
+    /** Gets the overflow button's bounds in root pixels: the menu hangs from it and grows out of it. */
+    onMore: (bounds: Rect) -> Unit,
 ) {
     GlassCard(modifier = Modifier.fillMaxWidth(), wallpaper = wallpaper, shape = RoundedCornerShape(24.dp)) {
         Row(
@@ -614,17 +623,12 @@ private fun BookmarkCard(
                 tint = Glisse.colors.fill,
                 enabled = connectEnabled,
             )
-            var anchorRight by remember { mutableFloatStateOf(0f) }
-            var anchorBottom by remember { mutableFloatStateOf(0f) }
+            var anchor by remember { mutableStateOf(Rect.Zero) }
             Box(
-                modifier = Modifier.onGloballyPositioned { coordinates ->
-                    val position = coordinates.positionInRoot()
-                    anchorRight = position.x + coordinates.size.width
-                    anchorBottom = position.y + coordinates.size.height
-                },
+                modifier = Modifier.onGloballyPositioned { coordinates -> anchor = coordinates.boundsInRoot() },
             ) {
                 GlassButton(
-                    onClick = { onMore(anchorRight, anchorBottom) },
+                    onClick = { onMore(anchor) },
                     icon = Solar.More,
                     contentDescription = stringResource(R.string.edit),
                     variant = GlassButtonVariant.Plain,

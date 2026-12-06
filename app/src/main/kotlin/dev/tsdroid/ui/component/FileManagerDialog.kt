@@ -325,9 +325,15 @@ fun FileManagerDialog(
 
     // File row menu, drawn here rather than as a DropdownMenu: a popup is a window of its own, where
     // there is no wallpaper behind it to frost, and it would be clipped by the list it hangs from.
-    menuEntry?.let { entry ->
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        Box(modifier = Modifier.fillMaxSize().zIndex(3f)) {
+    // It grows out of the ⋯ it came from and shrinks back into it.
+    val menuRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    AnchoredMenu(
+        target = menuEntry,
+        anchor = Offset((menuAnchorLeft + menuAnchorRight) / 2f, (menuAnchorTop + menuAnchorBottom) / 2f),
+        modifier = Modifier.fillMaxSize().zIndex(3f),
+    ) { entry, cardModifier ->
+        val rtl = menuRtl
+        Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -346,7 +352,7 @@ fun FileManagerDialog(
                 content = {
                     GlassCard(
                         material = GlassMaterial.Glass,
-                        modifier = Modifier.width(220.dp),
+                        modifier = Modifier.width(220.dp).then(cardModifier),
                         wallpaper = wallpaper,
                         shape = RoundedCornerShape(20.dp),
                         elevation = 8.dp,
