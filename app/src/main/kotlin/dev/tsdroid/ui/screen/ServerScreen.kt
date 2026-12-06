@@ -1,5 +1,8 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.animation.core.animate
 import dev.tsdroid.ui.component.GlassDialogButton
 import dev.tsdroid.ui.component.GlassDialog
 import androidx.activity.compose.BackHandler
@@ -1037,11 +1040,18 @@ fun ChatPanel(
                     1 -> privateMessages
                     else -> emptyList()
                 }
-                // Swipe left/right to switch between the channel and the private tabs, like the app's
-                // other tab hosts. Only horizontal drags are claimed, so the list still scrolls
-                // vertically; a swipe past a third of the width switches, anything shorter springs
-                // back.
+                // Swipe sideways to switch between the channel and the private tabs. Only horizontal
+                // drags are claimed, so the list still scrolls vertically. The list follows the
+                // finger 1:1 (and resists towards a side with no tab), the release is judged by where
+                // the flick would come to rest, and it springs home either way. Directions are
+                // logical: in RTL the private tab sits on the left, so the swipe is mirrored.
+                val swipeRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                val reduceMotion = rememberReduceMotion()
+                val swipeScope = rememberCoroutineScope()
+                val switchDistance = with(LocalDensity.current) { 48.dp.toPx() }
                 var swipeDrag by remember { mutableFloatStateOf(0f) }
+                var swipeWidth by remember { mutableFloatStateOf(1f) }
+                val towardsTab = { drag: Float -> (drag < 0f && chatTab == 0) || (drag > 0f && chatTab == 1) }
                 ChatView(
                     messages = messages,
                     showLinkThumbnails = showLinkThumbnails,
@@ -1050,15 +1060,26 @@ fun ChatPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
+                        .onSizeChanged { swipeWidth = it.width.toFloat().coerceAtLeast(1f) }
+                        .graphicsLayer {
+                            if (!reduceMotion) {
+                                val shown = if (towardsTab(swipeDrag)) swipeDrag
+                                else kotlin.math.sign(swipeDrag) * GlisseMotion.rubberBand(kotlin.math.abs(swipeDrag), swipeWidth)
+                                translationX = if (swipeRtl) -shown else shown
+                            }
+                        }
                         .draggable(
                             orientation = Orientation.Horizontal,
+                            reverseDirection = swipeRtl,
                             state = rememberDraggableState { delta -> swipeDrag += delta },
-                            onDragStopped = {
-                                val travelled = swipeDrag
-                                swipeDrag = 0f
-                                val threshold = 120f
-                                if (travelled < -threshold && chatTab == 0) onTabChange(1)
-                                else if (travelled > threshold && chatTab == 1) onTabChange(0)
+                            onDragStopped = { velocity ->
+                                val projected = swipeDrag + GlisseMotion.project(if (swipeRtl) -velocity else velocity)
+                                if (towardsTab(swipeDrag) && kotlin.math.abs(projected) > switchDistance) {
+                                    onTabChange(if (chatTab == 0) 1 else 0)
+                                }
+                                swipeScope.launch {
+                                    animate(swipeDrag, 0f, animationSpec = GlisseMotion.reposition()) { v, _ -> swipeDrag = v }
+                                }
                             },
                         ),
                 )
