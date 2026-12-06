@@ -187,7 +187,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             ContextCompat.startForegroundService(context, intent)
         } catch (e: Exception) {
             _connectionState.value = ConnectionState.DISCONNECTED
-            _error.value = e.message ?: getApplication<Application>().getString(R.string.connection_failed)
+            _error.value = e.friendlyMessage(R.string.error_service_start_failed)
             return
         }
 
@@ -229,14 +229,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                     onConnected()
                 } else {
                     _connectionState.value = ConnectionState.DISCONNECTED
-                    _error.value = connectionFailure.message
-                        ?: getApplication<Application>().getString(R.string.connection_failed)
+                    _error.value = connectionFailure.friendlyMessage(R.string.connection_failed)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _connectionState.value = ConnectionState.DISCONNECTED
-                _error.value = e.message ?: getApplication<Application>().getString(R.string.connection_failed)
+                _error.value = e.friendlyMessage(R.string.connection_failed)
             }
         }
     }
@@ -443,7 +442,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 browsedChannels.value = channels
                 showChannelPicker.value = true
             } catch (e: Exception) {
-                _error.value = e.message ?: getApplication<Application>().getString(R.string.browse_failed)
+                _error.value = e.friendlyMessage(R.string.browse_failed)
             } finally {
                 isBrowsing.value = false
             }
@@ -506,6 +505,35 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         return cloneBypassIdentity ?: Identity().also {
             cloneBypassIdentity = it
         }
+    }
+
+    /**
+     * What to tell the person about a failure, in their language: the native client's messages are
+     * English developer text ("Connection failed: TS error 520"), so the cause chain is matched
+     * against the failures people can act on, and anything else becomes [fallback]. The raw text
+     * is still logged for bug reports.
+     */
+    private fun Throwable.friendlyMessage(@androidx.annotation.StringRes fallback: Int): String {
+        Log.w(TAG, "Showing a friendly message for a failure", this)
+        val chain = generateSequence(this) { it.cause }.toList()
+        val text = chain.joinToString(" | ") { it.message.orEmpty() }.lowercase()
+        val resource = when {
+            isTooManyClonesFailure() -> R.string.error_too_many_clones
+            "password" in text -> R.string.error_wrong_password
+            "banned" in text || " ban " in text -> R.string.error_banned
+            "nickname" in text && ("in use" in text || "already" in text || "taken" in text) ->
+                R.string.error_nickname_in_use
+            "server is full" in text || "max clients" in text || "maxclients" in text ->
+                R.string.error_server_full
+            chain.any { it is java.net.UnknownHostException } || "unknown host" in text ||
+                "resolve" in text || "dns" in text || "no such host" in text -> R.string.error_address_not_found
+            "network is unreachable" in text || "no route" in text -> R.string.error_no_network
+            chain.any { it is java.net.SocketTimeoutException } || "timed out" in text ||
+                "timeout" in text -> R.string.error_timeout
+            chain.any { it is java.net.ConnectException } || "refused" in text -> R.string.error_server_unreachable
+            else -> fallback
+        }
+        return getApplication<Application>().getString(resource)
     }
 
     private fun Throwable.isTooManyClonesFailure(): Boolean {

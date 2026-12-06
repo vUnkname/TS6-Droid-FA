@@ -337,4 +337,15 @@
     <string name="a11y_member_options">گزینه‌های کاربر</string>
     <string name="a11y_join_channel">ورود به کانال</string>
     <string name="a11y_whisper_channel">نجوا به کانال (افزودن یا حذف)</string>
+    <string name="error_wrong_password">رمز سرور اشتباه است</string>
+    <string name="error_banned">شما از این سرور محروم شده‌اید</string>
+    <string name="error_timeout">سرور پاسخ نداد. نشانی و اتصال اینترنت را بررسی کنید.</string>
+    <string name="error_address_not_found">این نشانی پیدا نشد. املای آن را بررسی کنید.</string>
+    <string name="error_server_unreachable">سرور اتصال را رد کرد یا خاموش است</string>
+    <string name="error_no_network">اتصال اینترنت برقرار نیست</string>
+    <string name="error_server_full">ظرفیت سرور پر است</string>
+    <string name="error_nickname_in_use">این نام مستعار در سرور استفاده شده است</string>
+    <string name="error_too_many_clones">اتصال‌های این هویت بیش از حد مجاز است</string>
+    <string name="update_check_failed">بررسی به‌روزرسانی ممکن نشد. بعداً دوباره امتحان کنید.</string>
+    <string name="update_download_failed">دانلود به‌روزرسانی انجام نشد. دوباره امتحان کنید.</string>
 </resources>

@@ -1049,7 +1049,8 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                                     onProgress = { progress ->
                                         downloadProgress = progress.progress
                                         if (progress.state == dev.tsdroid.update.InAppUpdater.DownloadState.FAILED) {
-                                            downloadError = progress.error
+                                            // The updater's text is English developer text; the person gets a sentence they can act on.
+                                            downloadError = progress.error?.let { context.getString(R.string.update_download_failed) }
                                             isDownloading = false
                                         } else if (progress.state == dev.tsdroid.update.InAppUpdater.DownloadState.DONE) {
                                             showUpdateDialog = false
@@ -1078,7 +1079,7 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                 scope.launch {
                     val result = dev.tsdroid.update.UpdateChecker.checkForUpdate(versionName)
                     updateInfo = result.update
-                    updateError = result.error
+                    updateError = result.error?.let { context.getString(R.string.update_check_failed) }
                     if (result.update != null) showUpdateDialog = true
                     else if (result.error == null) isLatestVersion = true
                     isCheckingUpdate = false

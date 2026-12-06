@@ -337,4 +337,15 @@
     <string name="a11y_member_options">Member options</string>
     <string name="a11y_join_channel">Join channel</string>
     <string name="a11y_whisper_channel">Whisper to channel (add or remove)</string>
+    <string name="error_wrong_password">The server password is wrong</string>
+    <string name="error_banned">You are banned from this server</string>
+    <string name="error_timeout">The server didn’t answer. Check the address and your connection.</string>
+    <string name="error_address_not_found">That address couldn’t be found. Check its spelling.</string>
+    <string name="error_server_unreachable">The server refused the connection or is offline</string>
+    <string name="error_no_network">No internet connection</string>
+    <string name="error_server_full">The server is full</string>
+    <string name="error_nickname_in_use">That nickname is already in use on the server</string>
+    <string name="error_too_many_clones">Too many connections with this identity</string>
+    <string name="update_check_failed">Couldn’t check for updates. Try again later.</string>
+    <string name="update_download_failed">The update didn’t download. Try again.</string>
 </resources>

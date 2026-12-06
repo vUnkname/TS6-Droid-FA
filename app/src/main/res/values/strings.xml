@@ -337,4 +337,15 @@
     <string name="a11y_member_options">Options du membre</string>
     <string name="a11y_join_channel">Rejoindre le canal</string>
     <string name="a11y_whisper_channel">Chuchoter au canal (ajouter ou retirer)</string>
+    <string name="error_wrong_password">Mot de passe du serveur incorrect</string>
+    <string name="error_banned">Vous êtes banni de ce serveur</string>
+    <string name="error_timeout">Le serveur ne répond pas. Vérifiez l’adresse et votre connexion.</string>
+    <string name="error_address_not_found">Adresse introuvable. Vérifiez son orthographe.</string>
+    <string name="error_server_unreachable">Le serveur refuse la connexion ou est hors ligne</string>
+    <string name="error_no_network">Pas de connexion Internet</string>
+    <string name="error_server_full">Le serveur est plein</string>
+    <string name="error_nickname_in_use">Ce pseudo est déjà utilisé sur le serveur</string>
+    <string name="error_too_many_clones">Trop de connexions avec cette identité</string>
+    <string name="update_check_failed">Impossible de vérifier les mises à jour. Réessayez plus tard.</string>
+    <string name="update_download_failed">Le téléchargement de la mise à jour a échoué. Réessayez.</string>
 </resources>
