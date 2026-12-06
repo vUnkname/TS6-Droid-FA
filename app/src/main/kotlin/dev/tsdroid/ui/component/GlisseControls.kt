@@ -567,13 +567,23 @@ fun GlassSegmentedControl(
         Row(modifier = Modifier.fillMaxSize().padding(horizontal = inset)) {
             options.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
+                // Press state: the label dims and dips under the finger before the thumb moves.
+                val segmentInteraction = remember { MutableInteractionSource() }
+                val segmentPressed by segmentInteraction.collectIsPressedAsState()
+                val segmentScale by animateFloatAsState(
+                    targetValue = if (segmentPressed) 0.94f else 1f,
+                    animationSpec = GlisseMotion.press(),
+                    label = "segmentPress$index",
+                )
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .scale(segmentScale)
+                        .alpha(if (segmentPressed && !selected) 0.7f else 1f)
                         .selectable(
                             selected = selected,
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = segmentInteraction,
                             indication = null,
                             role = Role.Tab,
                             onClick = {

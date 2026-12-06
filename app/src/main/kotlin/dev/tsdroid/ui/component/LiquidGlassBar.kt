@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
@@ -259,11 +260,19 @@ fun LiquidGlassNavBar(
                         val selected = index == selectedIndex
                         val tint by animateColorAsState(
                             targetValue = if (selected) glisse.fill else contentColor,
-                            animationSpec = tween(durationMillis = 200),
+                            animationSpec = GlisseMotion.standard(),
                             label = "liquidGlassTint$index",
                         )
+                        // A press state the moment the finger lands (Apple: always include a press
+                        // state for a custom button): the item dips a little, then settles.
+                        val itemInteraction = remember { MutableInteractionSource() }
+                        val itemPressed by itemInteraction.collectIsPressedAsState()
                         val iconScale by animateFloatAsState(
-                            targetValue = if (selected) 1.06f else 1f,
+                            targetValue = when {
+                                itemPressed -> 0.92f
+                                selected -> 1.06f
+                                else -> 1f
+                            },
                             animationSpec = GlisseMotion.press(),
                             label = "liquidGlassScale$index",
                         )
@@ -273,7 +282,7 @@ fun LiquidGlassNavBar(
                                 .fillMaxHeight()
                                 .selectable(
                                     selected = selected,
-                                    interactionSource = remember { MutableInteractionSource() },
+                                    interactionSource = itemInteraction,
                                     indication = null,
                                     role = Role.Tab,
                                     onClick = { onSelect(index) },
