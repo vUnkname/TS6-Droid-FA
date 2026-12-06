@@ -316,4 +316,7 @@
     <string name="hide_password">پنهان کردن رمز عبور</string>
     <string name="reduce_transparency">کاهش شفافیت</string>
     <string name="reduce_transparency_desc">سطح‌های یکدست به‌جای شیشه‌ی نیمه‌شفاف</string>
+    <string name="a11y_sheet">برگه</string>
+    <string name="a11y_menu">منو</string>
+    <string name="a11y_sheet_grabber">دستگیره برگه</string>
 </resources>

@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
@@ -202,6 +203,8 @@ fun FileManagerDialog(
         material = GlassMaterial.Content,
         modifier = Modifier
             .fillMaxSize()
+            // While a row menu is open, the list under it is out of TalkBack's reach.
+            .then(if (menuEntry != null) Modifier.clearAndSetSemantics {} else Modifier)
             .onGloballyPositioned { coordinates ->
                 panelOrigin = coordinates.positionInRoot()
                 panelSize = coordinates.size
@@ -327,6 +330,7 @@ fun FileManagerDialog(
     // there is no wallpaper behind it to frost, and it would be clipped by the list it hangs from.
     // It grows out of the ⋯ it came from and shrinks back into it.
     val menuRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val closeLabel = stringResource(R.string.close)
     AnchoredMenu(
         target = menuEntry,
         anchor = Offset((menuAnchorLeft + menuAnchorRight) / 2f, (menuAnchorTop + menuAnchorBottom) / 2f),
@@ -341,7 +345,9 @@ fun FileManagerDialog(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = { menuEntry = null },
-                    ),
+                    )
+                    // For TalkBack it is the menu's "Close" button.
+                    .semantics { contentDescription = closeLabel },
             )
             // Placed by hand, in absolute pixels: the card hangs under the ⋯ it came from, lined up
             // with the button's outer edge (the right one, or the left one in RTL), and opens upwards

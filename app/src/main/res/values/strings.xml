@@ -316,4 +316,7 @@
     <string name="hide_password">Masquer le mot de passe</string>
     <string name="reduce_transparency">Réduire la transparence</string>
     <string name="reduce_transparency_desc">Surfaces opaques au lieu du verre dépoli</string>
+    <string name="a11y_sheet">Feuille</string>
+    <string name="a11y_menu">Menu</string>
+    <string name="a11y_sheet_grabber">Poignée de la feuille</string>
 </resources>

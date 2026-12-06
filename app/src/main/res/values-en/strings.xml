@@ -316,4 +316,7 @@
     <string name="hide_password">Hide password</string>
     <string name="reduce_transparency">Reduce transparency</string>
     <string name="reduce_transparency_desc">Solid surfaces instead of frosted glass</string>
+    <string name="a11y_sheet">Sheet</string>
+    <string name="a11y_menu">Menu</string>
+    <string name="a11y_sheet_grabber">Sheet grabber</string>
 </resources>

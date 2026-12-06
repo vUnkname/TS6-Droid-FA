@@ -1,5 +1,7 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.tsdroid.ui.component.scrollEdgeFade
 import dev.tsdroid.ui.component.AnchoredMenu
 import androidx.compose.ui.layout.boundsInRoot
@@ -249,7 +251,9 @@ fun ConnectionScreen(
     ) {
         AnimeBackground(enabled = animeBackground)
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        // While the bookmark menu is open, the screen under it is out of TalkBack's reach.
+        val coveredByMenu = if (menuIndex != null) Modifier.clearAndSetSemantics {} else Modifier
+        Column(modifier = Modifier.fillMaxSize().then(coveredByMenu)) {
             CompactTopBar(
                 title = if (selectedTab == 0) stringResource(R.string.app_name)
                 else stringResource(R.string.tab_settings),
@@ -355,7 +359,7 @@ fun ConnectionScreen(
                 scope.launch { pagerState.animateScrollToPage(index) }
             },
             wallpaper = backdrop,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).then(coveredByMenu),
             accessory = {
                 GlassCard(
                     material = GlassMaterial.Glass,
@@ -495,6 +499,7 @@ fun ConnectionScreen(
         // where there is no wallpaper behind it to frost. Same material as the cards, hung from the
         // button it belongs to, and it grows out of that button and shrinks back into it.
         val menuRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val closeLabel = stringResource(R.string.close)
         AnchoredMenu(
             target = menuIndex,
             anchor = menuAnchor.center,
@@ -505,10 +510,12 @@ fun ConnectionScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         // Swallows the dismissing tap and keeps what is behind it out of reach.
+                        // For TalkBack it is the menu's "Close" button.
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { menuIndex = null },
+                        ) { menuIndex = null }
+                        .semantics { contentDescription = closeLabel },
                 )
                 GlassCard(
                     material = GlassMaterial.Glass,

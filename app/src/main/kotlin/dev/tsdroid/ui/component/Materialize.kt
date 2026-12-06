@@ -1,5 +1,9 @@
 package dev.tsdroid.ui.component
 
+import dev.tsdroid.han.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
@@ -78,6 +82,7 @@ fun <T : Any> AnchoredMenu(
     content: @Composable (item: T, cardModifier: Modifier) -> Unit,
 ) {
     val reduceMotion = rememberReduceMotion()
+    val menuTitle = stringResource(R.string.a11y_menu)
     val last = remember { object { var item: T? = null } }
     if (target != null) last.item = target
     val progress = remember { Animatable(0f) }
@@ -106,6 +111,8 @@ fun <T : Any> AnchoredMenu(
             }
             materialize(progress.value, MENU_START_SCALE, reduceMotion)
         }
+        // Announced as a menu when it opens.
+        .semantics { paneTitle = menuTitle }
 
     Box(
         modifier = if (leaving) {

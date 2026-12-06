@@ -1,5 +1,6 @@
 package dev.tsdroid
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.os.Bundle
 import android.content.Context
 import android.content.Intent
@@ -87,11 +88,19 @@ class MainActivity : ComponentActivity() {
                             // it. See GlassDialog.kt.
                             val overlayHost = rememberGlassOverlayHostState()
                             CompositionLocalProvider(LocalGlassOverlayHost provides overlayHost) {
-                                AppNavigation(
-                                    initialAnimeBackground = anime,
-                                    serverLink = pendingServerLink,
-                                    onServerLinkConsumed = { pendingServerLink = null },
-                                )
+                                // A dialog or sheet is modal: while one is up, TalkBack must not walk
+                                // into the screen under its scrim (Compose semantics ignore covering).
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(if (overlayHost.hasVisible) Modifier.clearAndSetSemantics {} else Modifier),
+                                ) {
+                                    AppNavigation(
+                                        initialAnimeBackground = anime,
+                                        serverLink = pendingServerLink,
+                                        onServerLinkConsumed = { pendingServerLink = null },
+                                    )
+                                }
                             }
                             GlassOverlayHost(overlayHost)
                         }

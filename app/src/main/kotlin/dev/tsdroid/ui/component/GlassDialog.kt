@@ -1,5 +1,15 @@
 package dev.tsdroid.ui.component
 
+import dev.tsdroid.han.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -109,6 +119,9 @@ class GlassOverlayHostState {
     internal fun clear(key: Any) {
         entries.firstOrNull { it.key === key }?.visible = false
     }
+
+    /** True while any overlay is on screen (or arriving): what is under it must leave TalkBack's reach. */
+    val hasVisible: Boolean get() = entries.any { it.visible }
 }
 
 /**
@@ -145,10 +158,19 @@ val LocalGlassOverlayHost = compositionLocalOf<GlassOverlayHostState?> { null }
  */
 @Composable
 fun GlassOverlayHost(state: GlassOverlayHostState) {
+    // Only the topmost overlay is reachable by a screen reader: a sheet under a dialog is covered,
+    // exactly like the screen under the sheet (Apple: a modal prevents interaction with the parent).
+    val top = state.entries.lastOrNull { it.visible }
     state.entries.forEach { entry ->
         key(entry.key) {
             val presence = remember(entry) { OverlayPresence(visible = { entry.visible }, onExited = entry::finish) }
-            CompositionLocalProvider(LocalOverlayPresence provides presence) { entry.block() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (entry === top) Modifier else Modifier.clearAndSetSemantics {}),
+            ) {
+                CompositionLocalProvider(LocalOverlayPresence provides presence) { entry.block() }
+            }
         }
     }
 }
@@ -255,6 +277,8 @@ private fun GlassDialogPanel(
                 .fillMaxSize()
                 .graphicsLayer { alpha = progress.value }
                 .background(Glisse.colors.scrim)
+                // The scrim is a touch target only; the panel itself carries "dismiss" for TalkBack.
+                .clearAndSetSemantics {}
                 .then(
                     if (visible) {
                         Modifier.clickable(
@@ -276,7 +300,12 @@ private fun GlassDialogPanel(
                 // smaller and comes into focus, and leaves the same way (Apple: "if something
                 // disappears one way, we expect it to emerge from where it came"; animate blur and
                 // scale together). With reduced motion it only fades.
-                .graphicsLayer { materialize(progress.value, DIALOG_START_SCALE, reduceMotion) },
+                .graphicsLayer { materialize(progress.value, DIALOG_START_SCALE, reduceMotion) }
+                // Announced as a pane when it opens, and closable with TalkBack's dismiss action.
+                .semantics {
+                    paneTitle = title
+                    dismiss { onDismissRequest(); true }
+                },
             wallpaper = wallpaper,
             shape = shape,
             elevation = 24.dp,
@@ -383,6 +412,9 @@ private fun GlassBottomSheetPanel(
     val visible = presence.visible
     val reduceMotion = rememberReduceMotion()
     val scope = rememberCoroutineScope()
+    val sheetPaneTitle = stringResource(R.string.a11y_sheet)
+    val grabberLabel = stringResource(R.string.a11y_sheet_grabber)
+    val closeLabel = stringResource(R.string.close)
 
     // How far the sheet is pushed down from its resting place, in px: the one value the finger and
     // every animation write to. Animations always start from it, so the sheet can be caught and
@@ -519,6 +551,7 @@ private fun GlassBottomSheetPanel(
                 .fillMaxSize()
                 .graphicsLayer { alpha = shown * fade.value }
                 .background(Glisse.colors.scrim)
+                .clearAndSetSemantics {}
                 .then(
                     if (visible) {
                         Modifier.clickable(
@@ -567,7 +600,11 @@ private fun GlassBottomSheetPanel(
                     },
                     onDragStopped = { velocity -> settle(velocity) },
                 )
-                .nestedScroll(sheetScroll),
+                .nestedScroll(sheetScroll)
+                .semantics {
+                    paneTitle = sheetPaneTitle
+                    dismiss { onDismissRequest(); true }
+                },
             wallpaper = wallpaper,
             shape = RoundedCornerShape(34.dp),
             elevation = 24.dp,
@@ -581,14 +618,20 @@ private fun GlassBottomSheetPanel(
                         .padding(top = 8.dp)
                         .padding(bottom = 20.dp),
                 ) {
-                    // Grabber: says the sheet can be dragged.
+                    // Grabber: says the sheet can be dragged. For TalkBack it is a real control that
+                    // dismisses the sheet (Apple: a grabber also works with VoiceOver).
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .padding(bottom = 12.dp)
                             .size(width = 36.dp, height = 5.dp)
                             .clip(CircleShape)
-                            .background(LocalContentColor.current.copy(alpha = 0.22f)),
+                            .background(LocalContentColor.current.copy(alpha = 0.22f))
+                            .semantics {
+                                contentDescription = grabberLabel
+                                role = Role.Button
+                                onClick(label = closeLabel) { onDismissRequest(); true }
+                            },
                     )
                     body()
                 }
