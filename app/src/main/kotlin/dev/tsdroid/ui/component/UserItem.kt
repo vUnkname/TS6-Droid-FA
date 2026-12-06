@@ -1,5 +1,10 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -60,6 +65,15 @@ fun UserItem(
 ) {
     val g = Glisse.colors
     val content = LocalContentColor.current
+    // Everything the ring and the avatar badges say by colour, spoken too (Apple: convey information
+    // with more than colour alone).
+    val whispering = isWhisperTalking || (isSelf && isWhisperModeActive)
+    val stateParts = buildList {
+        if (user.isTalking) add(stringResource(if (whispering) R.string.status_whispering else R.string.status_talking))
+        if (user.isRecording) add(stringResource(R.string.status_recording))
+        if (user.isInputMuted || !user.hasInputHardware) add(stringResource(R.string.status_mic_muted))
+        if (user.isOutputMuted) add(stringResource(R.string.status_output_muted))
+    }
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -68,6 +82,7 @@ fun UserItem(
                     onClick = { onClick?.invoke() },
                     onLongClick = { onLongClick?.invoke() },
                 )
+                .semantics { if (stateParts.isNotEmpty()) stateDescription = stateParts.joinToString(", ") }
                 .heightIn(min = 44.dp)
                 .padding(start = 0.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -189,13 +204,31 @@ private fun AvatarWithRing(
         isTalking -> g.on
         else -> Color.Transparent
     }
+    // A whisper ring is dashed as well as amber, so it still reads as different without colour.
+    val dashedRing = isTalking && isWhisperTalking && !isRecording
 
     // The ring sits just outside the picture with a hairline gap, the way iOS rings an avatar,
     // instead of being painted over the face.
     Box(
         modifier = Modifier
             .size(36.dp)
-            .then(if (ringActive) Modifier.border(2.dp, ringColor, CircleShape) else Modifier),
+            .then(
+                when {
+                    !ringActive -> Modifier
+                    dashedRing -> Modifier.drawBehind {
+                        val stroke = 2.dp.toPx()
+                        drawCircle(
+                            color = ringColor,
+                            radius = size.minDimension / 2f - stroke / 2f,
+                            style = Stroke(
+                                width = stroke,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+                            ),
+                        )
+                    }
+                    else -> Modifier.border(2.dp, ringColor, CircleShape)
+                }
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (avatar != null) {

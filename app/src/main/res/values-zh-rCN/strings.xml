@@ -322,4 +322,6 @@
     <string name="a11y_off_air">未发言</string>
     <string name="a11y_toggle_talk">开始或停止发言</string>
     <string name="a11y_toggle_whisper">开始或停止悄悄话</string>
+    <string name="status_whispering">正在悄悄话</string>
+    <string name="status_mic_muted">麦克风已静音</string>
 </resources>

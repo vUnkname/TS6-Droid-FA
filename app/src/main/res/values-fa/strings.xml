@@ -323,4 +323,6 @@
     <string name="a11y_off_air">میکروفون بسته است</string>
     <string name="a11y_toggle_talk">شروع یا پایان صحبت</string>
     <string name="a11y_toggle_whisper">شروع یا پایان نجوا</string>
+    <string name="status_whispering">در حال نجوا</string>
+    <string name="status_mic_muted">میکروفون قطع</string>
 </resources>

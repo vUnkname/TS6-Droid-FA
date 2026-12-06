@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.data.AwayStatus
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
@@ -399,6 +400,7 @@ fun ServerScreen(
                             // 状态 entry where the desktop client keeps its status menu:
                             // the dot is the current state, one tap opens the sheet.
                             StatusDotButton(
+                                status = awayStatus,
                                 color = awayStatusColor(awayStatus),
                                 onClick = { awaySheetOpen = true },
                             )
@@ -1215,14 +1217,24 @@ private fun StatusBanner(
  * button size.
  */
 @Composable
-private fun StatusDotButton(color: Color, onClick: () -> Unit) {
+private fun StatusDotButton(status: AwayStatus, color: Color, onClick: () -> Unit) {
     val description = stringResource(R.string.away_status_title)
+    val state = stringResource(
+        when (status) {
+            AwayStatus.ONLINE -> R.string.away_status_online
+            AwayStatus.AWAY -> R.string.away_status_away
+            AwayStatus.DND -> R.string.away_status_dnd
+        }
+    )
     Box(
         modifier = Modifier
             .size(GlassControlSize.Medium.height)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                stateDescription = state
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -1231,11 +1243,33 @@ private fun StatusDotButton(color: Color, onClick: () -> Unit) {
                 .border(width = 1.5.dp, color = color.copy(alpha = 0.65f), shape = CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .background(color, CircleShape),
-            )
+            // The state has a shape as well as a colour: a plain dot online, a moon when away, a
+            // bar through the dot for do not disturb (Apple: never colour alone).
+            when (status) {
+                AwayStatus.ONLINE -> Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(color, CircleShape),
+                )
+                AwayStatus.AWAY -> Icon(
+                    Solar.MoonBold,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(14.dp),
+                )
+                AwayStatus.DND -> Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .background(color, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 8.dp, height = 2.dp)
+                            .background(Color.White, CircleShape),
+                    )
+                }
+            }
         }
     }
 }

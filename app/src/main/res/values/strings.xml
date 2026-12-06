@@ -323,4 +323,6 @@
     <string name="a11y_off_air">Micro fermé</string>
     <string name="a11y_toggle_talk">Parler ou arrêter</string>
     <string name="a11y_toggle_whisper">Chuchoter ou arrêter</string>
+    <string name="status_whispering">Chuchote</string>
+    <string name="status_mic_muted">Micro coupé</string>
 </resources>

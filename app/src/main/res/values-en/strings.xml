@@ -323,4 +323,6 @@
     <string name="a11y_off_air">Off</string>
     <string name="a11y_toggle_talk">Start or stop talking</string>
     <string name="a11y_toggle_whisper">Start or stop whispering</string>
+    <string name="status_whispering">Whispering</string>
+    <string name="status_mic_muted">Microphone muted</string>
 </resources>
