@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.foundation.text.selection.SelectionContainer
 import android.content.Intent
 import android.graphics.Typeface
 import android.text.Html
@@ -193,11 +194,15 @@ fun MessageBubble(
                     FileAttachmentCard(message.fileAttachment, onDownload, autoLoadImages, linkColor)
                 } else {
                     // Text content
+                    // Long-press selects the text and brings up the system Copy / Share toolbar,
+                    // so a message (an address, a link, a code) can be taken out of the chat.
                     if (parsed.text.isNotBlank()) {
-                        Text(
-                            text = parsed.text,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
+                        SelectionContainer {
+                            Text(
+                                text = parsed.text,
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
                     }
 
                     // Video thumbnails
@@ -261,7 +266,7 @@ fun MessageBubble(
                 Text(
                     text = timeFormat.format(Date(message.timestamp)),
                     style = MaterialTheme.typography.labelSmall,
-                    color = bubbleContent.copy(alpha = if (isMe) 0.75f else 0.5f),
+                    color = bubbleContent.copy(alpha = if (isMe) 0.75f else 0.72f),
                     modifier = Modifier
                         .align(Alignment.End)
                         .padding(top = 2.dp),
