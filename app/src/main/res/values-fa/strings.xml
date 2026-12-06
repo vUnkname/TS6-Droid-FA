@@ -330,4 +330,6 @@
     <string name="mute_speaker">قطع صدای بلندگو</string>
     <string name="unmute_speaker">وصل صدای بلندگو</string>
     <string name="switch_to_voice_activation">رفتن به فعال‌سازی صوتی</string>
+    <string name="disconnect_confirm_title">از سرور جدا می‌شوید؟</string>
+    <string name="disconnect_confirm_message">از کانال خارج می‌شوید و گفت‌وگوی صوتی پایان می‌یابد.</string>
 </resources>

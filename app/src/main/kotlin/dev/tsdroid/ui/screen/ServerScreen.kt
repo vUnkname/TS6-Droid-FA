@@ -1,5 +1,7 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.GlassDialogButton
+import dev.tsdroid.ui.component.GlassDialog
 import androidx.activity.compose.BackHandler
 import dev.tsdroid.data.AwayStatus
 import androidx.compose.ui.semantics.disabled
@@ -213,6 +215,7 @@ fun ServerScreen(
     val awayStatus by viewModel.awayStatus.collectAsStateWithLifecycle()
     val awayMessage by viewModel.awayMessage.collectAsStateWithLifecycle()
     var awaySheetOpen by remember { mutableStateOf(false) }
+    var confirmDisconnect by remember { mutableStateOf(false) }
 
 
     // Build PM conversation list (uid → display name) from the message map + users list
@@ -353,7 +356,10 @@ fun ServerScreen(
                                 tint = if (fileManagerOpen) Glisse.colors.fill else Glisse.colors.foreground,
                             )
                             GlassButton(
-                                onClick = { viewModel.disconnect() },
+                                // Ending the session cannot be undone from here, and the button
+                                // sits right beside the file manager: ask first (Apple: destructive,
+                                // irreversible actions get a warning and a Cancel).
+                                onClick = { confirmDisconnect = true },
                                 icon = Solar.Exit,
                                 contentDescription = stringResource(R.string.disconnect),
                                 variant = GlassButtonVariant.Plain,
@@ -801,6 +807,37 @@ fun ServerScreen(
 
     // 状态 sheet (online / away / do-not-disturb), opened from the bottom bar's
     // dot or from the own row's panel.
+    if (confirmDisconnect) {
+        GlassDialog(
+            onDismissRequest = { confirmDisconnect = false },
+            title = stringResource(R.string.disconnect_confirm_title),
+            wallpaper = glassWallpaper,
+            body = {
+                Text(
+                    text = stringResource(R.string.disconnect_confirm_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            },
+            dismissButton = {
+                GlassDialogButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = { confirmDisconnect = false },
+                )
+            },
+            confirmButton = {
+                GlassDialogButton(
+                    text = stringResource(R.string.disconnect),
+                    destructive = true,
+                    onClick = {
+                        confirmDisconnect = false
+                        viewModel.disconnect()
+                    },
+                )
+            },
+        )
+    }
+
     if (awaySheetOpen) {
         AwayStatusSheet(
             status = awayStatus,

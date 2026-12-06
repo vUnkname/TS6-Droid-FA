@@ -330,4 +330,6 @@
     <string name="mute_speaker">Mute speaker</string>
     <string name="unmute_speaker">Unmute speaker</string>
     <string name="switch_to_voice_activation">Switch to voice activation</string>
+    <string name="disconnect_confirm_title">Disconnect from the server?</string>
+    <string name="disconnect_confirm_message">You will leave the channel and the voice session will end.</string>
 </resources>
