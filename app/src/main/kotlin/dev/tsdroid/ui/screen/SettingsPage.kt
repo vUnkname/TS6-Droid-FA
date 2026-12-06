@@ -420,12 +420,8 @@ fun SettingsPage(
                 icon = Solar.Export,
                 iconColor = BadgeColors.Blue,
                 // Nothing to export before the first connection has generated an identity.
-                modifier = Modifier.alpha(if (identityUid != null) 1f else 0.4f),
-                onClick = if (identityUid != null) {
-                    { exportIdentityLauncher.launch("ts6droid_identity.ini") }
-                } else {
-                    null
-                },
+                enabled = identityUid != null,
+                onClick = { exportIdentityLauncher.launch("ts6droid_identity.ini") },
             )
             GlassRow(
                 title = stringResource(R.string.identity_import),

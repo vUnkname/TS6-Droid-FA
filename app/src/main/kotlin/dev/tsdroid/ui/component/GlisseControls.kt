@@ -858,6 +858,11 @@ fun GlassRow(
     destructive: Boolean = false,
     showChevron: Boolean = true,
     onClick: (() -> Unit)? = null,
+    /**
+     * False for an action that is not available yet: the row dims and TalkBack reads it as a
+     * disabled button, instead of it looking dim but saying nothing, or vanishing from the list.
+     */
+    enabled: Boolean = true,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val g = Glisse.colors
@@ -865,7 +870,8 @@ fun GlassRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .alpha(if (enabled) 1f else DISABLED_ROW_ALPHA)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
             .defaultMinSize(minHeight = 54.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1043,3 +1049,6 @@ fun GlassEmptyState(
 /** The lens drawn under a selected row in a glass list. */
 fun Modifier.glassSelection(selected: Boolean, color: Color, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp)): Modifier =
     if (selected) this.clip(shape).background(color) else this
+
+/** How far a row that is not available yet dims (iOS's tertiary label). */
+private const val DISABLED_ROW_ALPHA = 0.4f
