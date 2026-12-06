@@ -1,10 +1,8 @@
 package dev.tsdroid.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,6 +66,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.theme.Glisse
+import dev.tsdroid.ui.theme.GlisseMotion
 
 /**
  * One entry of [LiquidGlassNavBar].
@@ -233,7 +232,8 @@ fun LiquidGlassNavBar(
             ) { contentColor ->
                 val pillOffset by animateDpAsState(
                     targetValue = slotWidth * selectedIndex + pillInset,
-                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+                    // A tap throws nothing: the lens moves to its new place without overshooting.
+                    animationSpec = GlisseMotion.reposition(),
                     label = "liquidGlassPill",
                 )
                 // The selection lens: a brighter pane of the same glass under the selected tab.
@@ -260,7 +260,7 @@ fun LiquidGlassNavBar(
                         )
                         val iconScale by animateFloatAsState(
                             targetValue = if (selected) 1.06f else 1f,
-                            animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+                            animationSpec = GlisseMotion.press(),
                             label = "liquidGlassScale$index",
                         )
                         Column(

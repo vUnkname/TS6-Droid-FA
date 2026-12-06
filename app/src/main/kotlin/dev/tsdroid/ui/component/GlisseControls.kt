@@ -1,10 +1,8 @@
 package dev.tsdroid.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,6 +83,10 @@ import androidx.compose.ui.unit.sp
 import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.icon.Solar
 import dev.tsdroid.ui.theme.Glisse
+import dev.tsdroid.ui.theme.GlisseMotion
+import dev.tsdroid.han.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.minimumInteractiveComponentSize
 import kotlin.math.roundToInt
 
 // The app's Liquid Glass controls, after Glisse (https://glisse.kelvinzhang.ca): every control is
@@ -98,6 +100,12 @@ enum class GlassControlSize(val height: Dp, val padding: Dp, val fontSize: TextU
     Medium(40.dp, 16.dp, 15.sp),
     Large(48.dp, 20.dp, 16.sp),
 }
+
+/** How much glass grows under the finger. */
+private const val PRESSED_SCALE = 1.04f
+
+/** How far a plain button dims under the finger. */
+private const val PRESSED_PLAIN_ALPHA = 0.45f
 
 enum class GlassButtonVariant {
     /** The default: field glass with a foreground label. */
@@ -149,11 +157,19 @@ fun GlassButton(
     val g = Glisse.colors
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    // Glass answers a press by lighting up and growing, as Glisse's controls do.
+    // Feedback lives on the press itself, the moment the finger lands: glass lights up and grows a
+    // little, as Glisse's and iOS 26's glass does; a plain (label-only) button dims instead, as iOS
+    // plain buttons do. Critically damped: nothing was thrown, so nothing should wobble.
+    val pressedNow = pressed && enabled && !loading
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled && !loading) 1.05f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (pressedNow && variant != GlassButtonVariant.Plain) PRESSED_SCALE else 1f,
+        animationSpec = GlisseMotion.press(),
         label = "glassButtonScale",
+    )
+    val pressDim by animateFloatAsState(
+        targetValue = if (pressedNow && variant == GlassButtonVariant.Plain) PRESSED_PLAIN_ALPHA else 1f,
+        animationSpec = GlisseMotion.press(),
+        label = "glassButtonDim",
     )
     val iconOnly = text == null && icon != null
     val shape = CircleShape
@@ -166,8 +182,10 @@ fun GlassButton(
     }
 
     val base = modifier
+        // A small icon-only button keeps its look but gets the 48dp touch area (Apple: 44pt).
+        .let { if (iconOnly && size == GlassControlSize.Small) it.minimumInteractiveComponentSize() else it }
         .scale(scale)
-        .alpha(if (enabled) 1f else 0.4f)
+        .alpha((if (enabled) 1f else 0.4f) * pressDim)
         .height(size.height)
         .let { if (iconOnly) it.width(size.height) else it.defaultMinSize(minWidth = size.height) }
     val surfaced = when (variant) {
@@ -268,12 +286,12 @@ fun GlassSwitch(
     val inset = 2.dp
     val thumbWidth by animateDpAsState(
         targetValue = if (pressed) 42.dp else 36.dp,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        animationSpec = GlisseMotion.press(),
         label = "switchThumbWidth",
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) trackWidth - inset - thumbWidth else inset,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = GlisseMotion.reposition(),
         label = "switchThumbOffset",
     )
     val track by animateColorAsState(if (checked) g.on else g.off, label = "switchTrack")
@@ -335,7 +353,7 @@ fun GlassSlider(
     val thumbHeight = 24.dp
     val thumbScale by animateFloatAsState(
         targetValue = if (dragging) 1.12f else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        animationSpec = GlisseMotion.press(),
         label = "sliderThumb",
     )
 
@@ -472,7 +490,7 @@ fun GlassSegmentedControl(
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val thumbX by animateDpAsState(
             targetValue = slot * selectedIndex.coerceIn(0, options.lastIndex),
-            animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow),
+            animationSpec = GlisseMotion.reposition(),
             label = "segmentThumb",
         )
         Box(
@@ -600,7 +618,7 @@ fun GlassTextField(
                 GlassButton(
                     onClick = { revealed = !revealed },
                     icon = Solar.Eye,
-                    contentDescription = null,
+                    contentDescription = stringResource(if (revealed) R.string.hide_password else R.string.show_password),
                     variant = GlassButtonVariant.Plain,
                     size = GlassControlSize.Small,
                     tint = if (revealed) g.fill else g.muted,

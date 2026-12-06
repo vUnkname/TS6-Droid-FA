@@ -312,4 +312,6 @@
     <string name="away_message_save">ذخیره</string>
     <string name="away_marker">غایب</string>
     <string name="away_status_change">تغییر وضعیت</string>
+    <string name="show_password">نمایش رمز عبور</string>
+    <string name="hide_password">پنهان کردن رمز عبور</string>
 </resources>

@@ -312,4 +312,6 @@
     <string name="away_message_save">Enregistrer</string>
     <string name="away_marker">Absent</string>
     <string name="away_status_change">Changer le statut</string>
+    <string name="show_password">Afficher le mot de passe</string>
+    <string name="hide_password">Masquer le mot de passe</string>
 </resources>

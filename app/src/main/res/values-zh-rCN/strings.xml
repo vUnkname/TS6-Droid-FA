@@ -311,4 +311,6 @@
     <string name="away_message_save">保存</string>
     <string name="away_marker">离开</string>
     <string name="away_status_change">修改状态</string>
+    <string name="show_password">显示密码</string>
+    <string name="hide_password">隐藏密码</string>
 </resources>

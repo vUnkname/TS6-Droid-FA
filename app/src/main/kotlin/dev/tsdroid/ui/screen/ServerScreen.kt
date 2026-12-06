@@ -3,9 +3,7 @@ package dev.tsdroid.ui.screen
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,6 +113,7 @@ import dev.tsdroid.ui.component.rememberGlassBackdrop
 import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.icon.Solar
 import dev.tsdroid.ui.theme.Glisse
+import dev.tsdroid.ui.theme.GlisseMotion
 import dev.tsdroid.viewmodel.ChatMessage
 import dev.tsdroid.viewmodel.DownloadState
 import dev.tsdroid.viewmodel.FileAttachment
@@ -1233,7 +1232,7 @@ private fun MainMicCircle(
     val g = Glisse.colors
     val scale by animateFloatAsState(
         targetValue = if (active) 1.06f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = GlisseMotion.standard(),
         label = "micScale",
     )
     Box(

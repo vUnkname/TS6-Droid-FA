@@ -312,4 +312,6 @@
     <string name="away_message_save">Save</string>
     <string name="away_marker">Away</string>
     <string name="away_status_change">Change status</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
 </resources>
