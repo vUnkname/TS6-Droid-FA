@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -188,8 +189,12 @@ fun GlassButton(
         .let { if (iconOnly && size == GlassControlSize.Small) it.minimumInteractiveComponentSize() else it }
         .scale(scale)
         .alpha((if (enabled) 1f else 0.4f) * pressDim)
-        .height(size.height)
-        .let { if (iconOnly) it.width(size.height) else it.defaultMinSize(minWidth = size.height) }
+        // An icon-only circle keeps its exact size; a labelled button grows taller with the system
+        // text size instead of clipping its label (Apple: scale layout with Dynamic Type).
+        .let {
+            if (iconOnly) it.size(size.height)
+            else it.heightIn(min = size.height).defaultMinSize(minWidth = size.height)
+        }
     val surfaced = when (variant) {
         GlassButtonVariant.Plain -> base.clip(shape)
         else -> base.fieldGlass(
@@ -210,7 +215,7 @@ fun GlassButton(
                 onClickLabel = contentDescription,
                 onClick = onClick,
             )
-            .padding(horizontal = if (iconOnly) 0.dp else size.padding),
+            .padding(horizontal = if (iconOnly) 0.dp else size.padding, vertical = if (iconOnly) 0.dp else 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

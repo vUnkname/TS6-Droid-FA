@@ -1,5 +1,8 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -290,13 +293,25 @@ fun LiquidGlassNavBar(
                                     },
                             )
                             Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = item.label,
-                                color = tint,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1,
-                            )
+                            // A tab bar is fixed chrome: like iOS, its labels grow only a little with
+                            // the system text size (capped at TAB_LABEL_MAX_FONT_SCALE) so the bar keeps
+                            // its height and both labels stay whole. The screens themselves scale fully.
+                            val density = LocalDensity.current
+                            CompositionLocalProvider(
+                                LocalDensity provides Density(
+                                    density.density,
+                                    density.fontScale.coerceAtMost(TAB_LABEL_MAX_FONT_SCALE),
+                                ),
+                            ) {
+                                Text(
+                                    text = item.label,
+                                    color = tint,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -523,3 +538,6 @@ private fun LiquidGlassSurface(
 
 /** How opaque the content material's veil is: Apple's thick material, over the blurred wallpaper. */
 private const val CONTENT_VEIL_ALPHA = 0.74f
+
+/** How far tab labels follow the system text size before they stop growing. */
+private const val TAB_LABEL_MAX_FONT_SCALE = 1.3f
