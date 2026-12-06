@@ -63,7 +63,7 @@
     <string name="mute">Mute</string>
     <string name="unmute_mic">Activer le micro</string>
     <string name="tab_channel">Channel</string>
-    <string name="tab_private">MP</string>
+    <string name="tab_private">Privé</string>
     <string name="tab_servers">Serveurs</string>
     <string name="tab_settings">Paramètres</string>
     <string name="no_connection">Aucune connexion</string>
@@ -348,4 +348,7 @@
     <string name="error_too_many_clones">Trop de connexions avec cette identité</string>
     <string name="update_check_failed">Impossible de vérifier les mises à jour. Réessayez plus tard.</string>
     <string name="update_download_failed">Le téléchargement de la mise à jour a échoué. Réessayez.</string>
+    <string name="server_clients_online_format">Clients en ligne : %1$d / %2$d</string>
+    <string name="about_version_format">TS6 Droid v%1$s</string>
+    <string name="update_downloading_percent">Téléchargement… %1$d %%</string>
 </resources>

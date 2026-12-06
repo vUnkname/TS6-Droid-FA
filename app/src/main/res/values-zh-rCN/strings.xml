@@ -347,4 +347,8 @@
     <string name="error_too_many_clones">此身份的连接过多</string>
     <string name="update_check_failed">无法检查更新。请稍后重试。</string>
     <string name="update_download_failed">更新下载失败。请重试。</string>
+    <string name="server_clients_online_format">在线人数：%1$d / %2$d</string>
+    <string name="about_version_format">TS6 Droid v%1$s</string>
+    <string name="update_downloading_percent">正在下载… %1$d%%</string>
+    <string name="accessibility_service_desc">TeamSpeak 6 全局语音控制器</string>
 </resources>

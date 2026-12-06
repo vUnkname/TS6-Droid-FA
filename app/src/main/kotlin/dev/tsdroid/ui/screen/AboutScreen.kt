@@ -163,7 +163,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         Spacer(Modifier.height(14.dp))
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            text = "TS6 Droid v$versionName",
+                            text = stringResource(R.string.about_version_format, versionName),
                             style = MaterialTheme.typography.bodyMedium,
                             color = LocalContentColor.current.copy(alpha = 0.72f),
                             textAlign = TextAlign.Center,

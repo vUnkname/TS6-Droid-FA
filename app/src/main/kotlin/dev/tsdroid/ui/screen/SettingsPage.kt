@@ -536,7 +536,7 @@ fun SettingsPage(
             }
         }
         Text(
-            text = "TS6 Droid v$versionName",
+            text = stringResource(R.string.about_version_format, versionName),
             style = MaterialTheme.typography.bodySmall,
             color = LocalContentColor.current.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
@@ -999,7 +999,7 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                 ) {
                     if (isDownloading) {
                         if (downloadProgress >= 0f) {
-                            Text("${stringResource(R.string.update_downloading)} ${(downloadProgress * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.update_downloading_percent, (downloadProgress * 100).toInt()), style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(10.dp))
                             GlassProgress(progress = downloadProgress, modifier = Modifier.fillMaxWidth())
                         } else {

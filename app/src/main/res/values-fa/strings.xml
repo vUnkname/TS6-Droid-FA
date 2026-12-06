@@ -348,4 +348,7 @@
     <string name="error_too_many_clones">اتصال‌های این هویت بیش از حد مجاز است</string>
     <string name="update_check_failed">بررسی به‌روزرسانی ممکن نشد. بعداً دوباره امتحان کنید.</string>
     <string name="update_download_failed">دانلود به‌روزرسانی انجام نشد. دوباره امتحان کنید.</string>
+    <string name="server_clients_online_format">کاربران آنلاین: %1$d / %2$d</string>
+    <string name="about_version_format">TS6 Droid نسخهٔ %1$s</string>
+    <string name="update_downloading_percent">در حال دانلود… %1$d٪</string>
 </resources>

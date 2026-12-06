@@ -320,8 +320,7 @@ fun ServerScreen(
                 // Who is here, under the server's name: "Clients online: 5 / 32", or the address
                 // until the first server snapshot arrives.
                 val topSubtitle = serverInfo?.let {
-                    stringResource(R.string.server_clients) + ": " +
-                        stringResource(R.string.server_clients_format, maxOf(it.clientsOnline, users.size), it.maxClients)
+                    stringResource(R.string.server_clients_online_format, maxOf(it.clientsOnline, users.size), it.maxClients)
                 } ?: serverAddressLabel?.takeIf { it.isNotBlank() }
                 CompactTopBar(
                     title = serverInfo?.name ?: stringResource(R.string.server),
@@ -747,7 +746,7 @@ fun ServerScreen(
     // Temporary nickname: applies to this connection only, and the identity file
     // is never touched (see ServerViewModel.changeTemporaryNickname).
     if (nicknameDialogOpen) {
-        val selfName = users.firstOrNull { it.id == viewModel.myClientId }?.nickname ?: "AndroidUser"
+        val selfName = users.firstOrNull { it.id == viewModel.myClientId }?.nickname.orEmpty()
         NicknameDialog(
             currentNickname = selfName,
             wallpaper = glassWallpaper,
