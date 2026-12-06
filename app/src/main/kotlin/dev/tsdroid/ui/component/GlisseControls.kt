@@ -1,5 +1,9 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.snap
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
@@ -303,71 +307,6 @@ fun GlassProgress(progress: Float, modifier: Modifier = Modifier) {
                 .fillMaxWidth(progress.coerceIn(0f, 1f))
                 .clip(CircleShape)
                 .background(g.fill),
-        )
-    }
-}
-
-/**
- * iOS 26's switch: a wide capsule track (`--lg-on` when on) with a white glass pill for a thumb,
- * which stretches under the finger.
- */
-@Composable
-fun GlassSwitch(
-    checked: Boolean,
-    onCheckedChange: ((Boolean) -> Unit)?,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val g = Glisse.colors
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val trackWidth = 60.dp
-    val trackHeight = 28.dp
-    val inset = 2.dp
-    val thumbWidth by animateDpAsState(
-        targetValue = if (pressed) 42.dp else 36.dp,
-        animationSpec = GlisseMotion.press(),
-        label = "switchThumbWidth",
-    )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) trackWidth - inset - thumbWidth else inset,
-        animationSpec = GlisseMotion.reposition(),
-        label = "switchThumbOffset",
-    )
-    val track by animateColorAsState(if (checked) g.on else g.off, label = "switchTrack")
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val haptics = rememberHaptics()
-
-    Box(
-        modifier = modifier
-            .alpha(if (enabled) 1f else 0.4f)
-            .size(trackWidth, trackHeight)
-            .clip(CircleShape)
-            .background(track)
-            .then(
-                if (onCheckedChange != null) {
-                    Modifier.toggleable(
-                        value = checked,
-                        interactionSource = interaction,
-                        indication = null,
-                        enabled = enabled,
-                        role = Role.Switch,
-                        onValueChange = { on ->
-                            haptics.perform(if (on) Haptic.ToggleOn else Haptic.ToggleOff)
-                            onCheckedChange(on)
-                        },
-                    )
-                } else Modifier
-            ),
-    ) {
-        Box(
-            modifier = Modifier
-                .align(if (rtl) Alignment.CenterEnd else Alignment.CenterStart)
-                .offset(x = if (rtl) -thumbOffset else thumbOffset)
-                .size(width = thumbWidth, height = trackHeight - inset * 2)
-                .shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.25f))
-                .clip(CircleShape)
-                .background(Color.White),
         )
     }
 }
@@ -949,7 +888,16 @@ fun GlassSwitchRow(
                 onCheckedChange(on)
             },
         ),
-        trailing = { GlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        // The switch takes its own taps and drags (so its knob lifts and follows the finger); the
+        // rest of the row toggles it too, and the row speaks for both.
+        trailing = {
+            GlassSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+                semanticsFromParent = true,
+            )
+        },
     )
 }
 

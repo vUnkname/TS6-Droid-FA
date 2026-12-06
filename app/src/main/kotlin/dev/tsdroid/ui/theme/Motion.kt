@@ -56,6 +56,37 @@ object GlisseMotion {
      * the way real things slow down before they stop. [overshoot] is how far the finger went past
      * the boundary, [dimension] the size of the surface along that axis.
      */
+    /**
+     * A spring given as Glisse writes it: stiffness and damping for a unit mass (its spring.ts). The
+     * controls below copy Glisse's own numbers, so they move exactly as its web components do.
+     */
+    fun glisse(stiffness: Float, damping: Float): SpringSpec<Float> = spring(
+        dampingRatio = damping / (2f * kotlin.math.sqrt(stiffness)),
+        stiffness = stiffness,
+        visibilityThreshold = 0.0005f,
+    )
+
+    /** Glisse's switch: the thumb slides and the track colour fades (1000 / 80). */
+    val switchSlide: SpringSpec<Float> get() = glisse(1000f, 80f)
+
+    /** Glisse's lift: a thumb rising into a glass lens under the finger (2000 / 80). */
+    val lift: SpringSpec<Float> get() = glisse(2000f, 80f)
+
+    /** Glisse's selection lens at rest: sliding (1024 / 58.9) and settling back down (676 / 47.8). */
+    val lensSlide: SpringSpec<Float> get() = glisse(1024f, 58.9f)
+    val lensLift: SpringSpec<Float> get() = glisse(676f, 47.8f)
+
+    /** The same lens while a finger drags it: it keeps up closely (2500 / 94) and lifts (576 / 44.2). */
+    val lensDragSlide: SpringSpec<Float> get() = glisse(2500f, 94f)
+    val lensDragLift: SpringSpec<Float> get() = glisse(576f, 44.2f)
+
+    /**
+     * Glisse's press on touch (iOS 26 glass buttons): it grows quickly while held (515 / 27.3) and
+     * bounces back past its resting size when let go (250 / 11.8).
+     */
+    val pressIn: SpringSpec<Float> get() = glisse(515f, 27.3f)
+    val pressOut: SpringSpec<Float> get() = glisse(250f, 11.8f)
+
     fun rubberBand(overshoot: Float, dimension: Float, constant: Float = 0.55f): Float {
         if (dimension <= 0f) return 0f
         return (overshoot * dimension * constant) / (dimension + constant * abs(overshoot))
