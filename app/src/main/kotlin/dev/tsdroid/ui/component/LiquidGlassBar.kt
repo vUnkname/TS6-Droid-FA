@@ -1,5 +1,14 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.style.TextOverflow
@@ -222,106 +231,106 @@ fun LiquidGlassNavBar(
     ) {
         val slotWidth = itemWidth
         val capsuleWidth = itemWidth * items.size
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val lens = rememberSelectionLens()
+        val fallbackContent = MaterialTheme.colorScheme.onSurface
+        // The label colour the glass picks for what is behind it, read back out of the surface so
+        // the lens and items can be drawn above it, unclipped, where the lens may grow past the bar.
+        var barContent by remember { mutableStateOf(Color.Unspecified) }
+        val contentColor = if (barContent == Color.Unspecified) fallbackContent else barContent
         Box(
             modifier = Modifier
                 .width(capsuleWidth)
-                .height(barHeight)
-                .shadow(elevation = 12.dp, shape = capsule, ambientColor = glisse.shadow, spotColor = glisse.shadow)
-                .clip(capsule),
+                .height(barHeight),
         ) {
             val pillInset = 4.dp
-
             LiquidGlassSurface(
                 wallpaper = wallpaper,
                 shape = capsule,
-                modifier = Modifier.matchParentSize(),
-            ) { contentColor ->
-                val pillOffset by animateDpAsState(
-                    targetValue = slotWidth * selectedIndex + pillInset,
-                    // A tap throws nothing: the lens moves to its new place without overshooting.
-                    animationSpec = GlisseMotion.reposition(),
-                    label = "liquidGlassPill",
-                )
-                // The selection lens: a brighter pane of the same glass under the selected tab.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = pillOffset)
-                        .width(slotWidth - pillInset * 2)
-                        .height(barHeight - pillInset * 2)
-                        .clip(capsule)
-                        .background(
-                            if (contentColor.luminance() > 0.5f) Color.White.copy(alpha = 0.14f)
-                            else Color.Black.copy(alpha = 0.07f)
-                        ),
-                )
+                modifier = Modifier
+                    .matchParentSize()
+                    .shadow(elevation = 12.dp, shape = capsule, ambientColor = glisse.shadow, spotColor = glisse.shadow),
+            ) { picked ->
+                SideEffect { barContent = picked }
+            }
 
-                Row(modifier = Modifier.fillMaxSize()) {
-                    items.forEachIndexed { index, item ->
-                        val selected = index == selectedIndex
-                        val tint by animateColorAsState(
-                            targetValue = if (selected) glisse.fill else contentColor,
-                            animationSpec = GlisseMotion.standard(),
-                            label = "liquidGlassTint$index",
+            val slotPx = with(LocalDensity.current) { slotWidth.toPx() }
+            Row(
+                modifier = Modifier
+                    .matchParentSize()
+                    // Glisse's tab bar lens (segments.tsx): press any tab and the selection lifts
+                    // into glass under the finger, drag it across the tabs, let go to choose.
+                    .selectionLensGestures(
+                        state = lens,
+                        count = items.size,
+                        selectedIndex = selectedIndex,
+                        slotPx = slotPx,
+                        startPx = 0f,
+                        rtl = rtl,
+                        onSelect = onSelect,
+                    )
+                    .drawBehind {
+                        val insetPx = pillInset.toPx()
+                        val x = lens.x.value
+                        val left = if (rtl) size.width - x - slotPx + insetPx else x + insetPx
+                        drawSelectionLens(
+                            topLeft = Offset(left, insetPx),
+                            size = Size(slotPx - insetPx * 2, size.height - insetPx * 2),
+                            lift = lens.lift.value,
+                            // iOS's selection: darker than the bar in either theme.
+                            restFill = if (contentColor.luminance() > 0.5f) Color.White.copy(alpha = 0.14f)
+                            else Color.Black.copy(alpha = 0.07f),
+                            restShadow = Color.Transparent,
+                            dark = contentColor.luminance() > 0.5f,
+                            growX = 24.dp,
+                            growY = 16.dp,
                         )
-                        // A press state the moment the finger lands (Apple: always include a press
-                        // state for a custom button): the item dips a little, then settles.
-                        val itemInteraction = remember { MutableInteractionSource() }
-                        val itemPressed by itemInteraction.collectIsPressedAsState()
-                        val iconScale by animateFloatAsState(
-                            targetValue = when {
-                                itemPressed -> 0.92f
-                                selected -> 1.06f
-                                else -> 1f
+                    },
+            ) {
+                items.forEachIndexed { index, item ->
+                    val selected = index == selectedIndex
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) glisse.fill else contentColor,
+                        animationSpec = GlisseMotion.standard(),
+                        label = "liquidGlassTint$index",
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Tab
+                                this.selected = selected
+                                onClick { onSelect(index); true }
                             },
-                            animationSpec = GlisseMotion.press(),
-                            label = "liquidGlassScale$index",
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (selected) item.selectedIcon ?: item.icon else item.icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(IconSize.Medium),
                         )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .selectable(
-                                    selected = selected,
-                                    interactionSource = itemInteraction,
-                                    indication = null,
-                                    role = Role.Tab,
-                                    onClick = { onSelect(index) },
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                        Spacer(Modifier.height(2.dp))
+                        // A tab bar is fixed chrome: like iOS, its labels grow only a little with
+                        // the system text size (capped at TAB_LABEL_MAX_FONT_SCALE) so the bar keeps
+                        // its height and both labels stay whole. The screens themselves scale fully.
+                        val density = LocalDensity.current
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(
+                                density.density,
+                                density.fontScale.coerceAtMost(TAB_LABEL_MAX_FONT_SCALE),
+                            ),
                         ) {
-                            Icon(
-                                imageVector = if (selected) item.selectedIcon ?: item.icon else item.icon,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier
-                                    .size(IconSize.Medium)
-                                    .graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
-                                    },
+                            Text(
+                                text = item.label,
+                                color = tint,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            Spacer(Modifier.height(2.dp))
-                            // A tab bar is fixed chrome: like iOS, its labels grow only a little with
-                            // the system text size (capped at TAB_LABEL_MAX_FONT_SCALE) so the bar keeps
-                            // its height and both labels stay whole. The screens themselves scale fully.
-                            val density = LocalDensity.current
-                            CompositionLocalProvider(
-                                LocalDensity provides Density(
-                                    density.density,
-                                    density.fontScale.coerceAtMost(TAB_LABEL_MAX_FONT_SCALE),
-                                ),
-                            ) {
-                                Text(
-                                    text = item.label,
-                                    color = tint,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
                         }
                     }
                 }
