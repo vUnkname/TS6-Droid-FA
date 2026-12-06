@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.animation.core.snap
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.semantics.error
@@ -423,6 +424,13 @@ fun GlassSlider(
 
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
     val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    // Under the finger the thumb tracks 1:1; a tap on the rail moves it there on the reposition
+    // spring instead of teleporting.
+    val shownFraction by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = if (dragging) snap() else GlisseMotion.reposition(),
+        label = "sliderFraction",
+    )
 
     BoxWithConstraints(
         modifier = modifier
@@ -458,12 +466,20 @@ fun GlassSlider(
                     })
                 }
                 .pointerInput(valueRange, steps, rtl, widthPx) {
-                    var x = 0f
+                    // Where on the thumb it was caught: a thumb grabbed off-centre keeps that offset
+                    // under the finger instead of jumping so its centre lands there (Apple: respect
+                    // the offset from where they grabbed it). A drag that starts on the bare rail
+                    // takes the thumb to the finger.
+                    var grabOffset = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
                             dragging = true
-                            x = offset.x
-                            emit(valueAt(x))
+                            val f = ((currentValue - valueRange.start) / span).coerceIn(0f, 1f)
+                            val thumbCenter = thumbPx / 2f + (if (rtl) 1f - f else f) * travel
+                            grabOffset = if (kotlin.math.abs(offset.x - thumbCenter) <= thumbPx / 2f + viewConfiguration.touchSlop) {
+                                offset.x - thumbCenter
+                            } else 0f
+                            emit(valueAt(offset.x - grabOffset))
                         },
                         onDragEnd = {
                             dragging = false
@@ -473,10 +489,11 @@ fun GlassSlider(
                             dragging = false
                             currentOnFinished?.invoke()
                         },
-                        onHorizontalDrag = { change, delta ->
+                        // Absolute position rather than summed deltas: the first delta already
+                        // includes the touch slop that onDragStart's position accounts for.
+                        onHorizontalDrag = { change, _ ->
                             change.consume()
-                            x += delta
-                            emit(valueAt(x))
+                            emit(valueAt(change.position.x - grabOffset))
                         },
                     )
                 }
@@ -497,12 +514,12 @@ fun GlassSlider(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxHeight()
-                        .fillMaxWidth(fraction)
+                        .fillMaxWidth(shownFraction)
                         .clip(CircleShape)
                         .background(g.fill),
                 )
             }
-            val thumbX = with(density) { (travel * fraction).toDp() }
+            val thumbX = with(density) { (travel * shownFraction).toDp() }
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
