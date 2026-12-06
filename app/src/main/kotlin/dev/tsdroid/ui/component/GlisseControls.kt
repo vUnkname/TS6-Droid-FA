@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
@@ -595,11 +596,20 @@ fun GlassTextField(
     imeAction: ImeAction = ImeAction.Next,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     size: GlassControlSize = GlassControlSize.Large,
+    /** What is wrong with the value and how to fix it, shown under the field (and to TalkBack). */
+    error: String? = null,
 ) {
     val g = Glisse.colors
     var focused by remember { mutableStateOf(false) }
     var revealed by remember { mutableStateOf(false) }
-    val outline by animateColorAsState(if (focused) g.fill.copy(alpha = 0.7f) else g.fieldOutline, label = "fieldOutline")
+    val outline by animateColorAsState(
+        when {
+            error != null -> g.destructive
+            focused -> g.fill.copy(alpha = 0.7f)
+            else -> g.fieldOutline
+        },
+        label = "fieldOutline",
+    )
     Column(modifier = modifier) {
         if (label != null) {
             Text(
@@ -655,7 +665,10 @@ fun GlassTextField(
                         .onFocusChanged { focused = it.isFocused }
                         // The label (or the placeholder when there is none) is the field's name, so
                         // TalkBack says what the field is even once it holds a value.
-                        .semantics { if (fieldName != null) contentDescription = fieldName },
+                        .semantics {
+                            if (fieldName != null) contentDescription = fieldName
+                            if (error != null) error(error)
+                        },
                 )
             }
             if (password) {
@@ -669,6 +682,16 @@ fun GlassTextField(
                 )
             }
             trailing?.invoke(this)
+        }
+        // Inline, right under the field it is about (Apple: validate inline, and say what went
+        // wrong and how to fix it), instead of a snackbar after the form has gone.
+        if (error != null) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.labelMedium,
+                color = g.destructive,
+                modifier = Modifier.padding(start = 14.dp, top = 6.dp).clearAndSetSemantics {},
+            )
         }
     }
 }

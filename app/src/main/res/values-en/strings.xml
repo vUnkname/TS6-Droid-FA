@@ -325,4 +325,6 @@
     <string name="a11y_toggle_whisper">Start or stop whispering</string>
     <string name="status_whispering">Whispering</string>
     <string name="status_mic_muted">Microphone muted</string>
+    <string name="error_address_required">Enter the server address</string>
+    <string name="error_nickname_required">Enter a nickname</string>
 </resources>

@@ -675,6 +675,9 @@ private fun BookmarkCard(
     }
 }
 
+/** Same rule as ConnectionViewModel's: TeamSpeak refuses shorter nicknames. */
+private const val MIN_NICKNAME_LENGTH = 3
+
 /** The manual connection / edit bookmark form, in the floating glass sheet. */
 @Composable
 private fun ConnectionSheet(
@@ -695,6 +698,18 @@ private fun ConnectionSheet(
     onConnect: () -> Unit,
     onSaveBookmark: () -> Unit,
 ) {
+    // Checked here, in the form, before anything is sent: errors appear under their field once the
+    // user has tried to connect, and Connect only works when the form can succeed. Previously the
+    // sheet closed first and the error came back afterwards in a snackbar.
+    var triedToConnect by remember { mutableStateOf(false) }
+    val addressError = if (triedToConnect && address.isBlank()) stringResource(R.string.error_address_required) else null
+    val nicknameError = when {
+        !triedToConnect -> null
+        nickname.isBlank() -> stringResource(R.string.error_nickname_required)
+        nickname.trim().length < MIN_NICKNAME_LENGTH -> stringResource(R.string.error_nickname_too_short)
+        else -> null
+    }
+    val formValid = address.isNotBlank() && nickname.trim().length >= MIN_NICKNAME_LENGTH
     GlassBottomSheet(onDismissRequest = onDismiss, wallpaper = wallpaper) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -728,6 +743,7 @@ private fun ConnectionSheet(
                 leadingIcon = Solar.Server,
                 keyboardType = KeyboardType.Uri,
                 enabled = !isConnecting,
+                error = addressError,
                 modifier = Modifier.fillMaxWidth(),
             )
             GlassTextField(
@@ -736,6 +752,7 @@ private fun ConnectionSheet(
                 label = stringResource(R.string.nickname),
                 leadingIcon = Solar.User,
                 enabled = !isConnecting,
+                error = nicknameError,
                 modifier = Modifier.fillMaxWidth(),
             )
             GlassTextField(
@@ -782,7 +799,10 @@ private fun ConnectionSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             GlassButton(
-                onClick = onConnect,
+                onClick = {
+                    triedToConnect = true
+                    if (formValid) onConnect()
+                },
                 text = stringResource(if (isConnecting) R.string.connecting else R.string.connect),
                 variant = GlassButtonVariant.Filled,
                 size = GlassControlSize.Large,
