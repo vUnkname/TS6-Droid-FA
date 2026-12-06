@@ -351,4 +351,5 @@
     <string name="server_clients_online_format">Clients online: %1$d / %2$d</string>
     <string name="about_version_format">TS6 Droid v%1$s</string>
     <string name="update_downloading_percent">Downloading… %1$d%%</string>
+    <string name="a11y_image">Image</string>
 </resources>

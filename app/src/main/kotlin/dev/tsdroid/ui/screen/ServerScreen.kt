@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.GlassImageViewer
 import dev.tsdroid.ui.component.GlassNotice
 import dev.tsdroid.ui.component.swipeDownToDismiss
 import dev.tsdroid.ui.component.rememberSwipeDismissState
@@ -89,7 +90,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tsdroid.bridge.AudioBridge
@@ -860,27 +860,13 @@ fun ServerScreen(
         )
     }
 
-    // Image preview overlay (bitmap is pre-decoded off the main thread)
-    if (previewImageBitmap != null) {
-        Dialog(onDismissRequest = { viewModel.closePreview() }) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-                    .clipToBounds()
-                    .clickable { viewModel.closePreview() },
-                contentAlignment = Alignment.Center,
-            ) {
-                previewImageBitmap?.let { bitmap ->
-                    androidx.compose.foundation.Image(
-                        bitmap = bitmap,
-                        contentDescription = previewImageName,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-        }
+    // Image preview (bitmap is pre-decoded off the main thread), in the app's overlay slot.
+    previewImageBitmap?.let { bitmap ->
+        GlassImageViewer(
+            bitmap = bitmap,
+            contentDescription = previewImageName,
+            onDismissRequest = { viewModel.closePreview() },
+        )
     }
     }
 }

@@ -1,5 +1,8 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import dev.tsdroid.ui.icon.Solar
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsets
@@ -715,3 +718,127 @@ private const val DISMISS_FRACTION = 0.5f
 
 /** The cross-fade that replaces the slide under reduced motion. */
 private const val FADE_MILLIS = 200
+
+/**
+ * A full-screen look at a picture, in the app's overlay slot rather than a dialog window of its own:
+ * it materialises over a dark scrim, has a visible close button inside the safe area, closes with
+ * Back, a tap outside the picture or TalkBack's dismiss action, and can be zoomed with two fingers
+ * or a double tap (and panned while zoomed).
+ */
+@Composable
+fun GlassImageViewer(
+    bitmap: ImageBitmap,
+    contentDescription: String?,
+    onDismissRequest: () -> Unit,
+) {
+    val host = LocalGlassOverlayHost.current
+    if (host == null) {
+        GlassImageViewerPanel(bitmap, contentDescription, onDismissRequest)
+        return
+    }
+    val overlayKey = remember { Any() }
+    SideEffect {
+        host.show(overlayKey) { GlassImageViewerPanel(bitmap, contentDescription, onDismissRequest) }
+    }
+    DisposableEffect(host) { onDispose { host.clear(overlayKey) } }
+}
+
+@Composable
+private fun GlassImageViewerPanel(
+    bitmap: ImageBitmap,
+    contentDescription: String?,
+    onDismissRequest: () -> Unit,
+) {
+    val presence = LocalOverlayPresence.current ?: AlwaysPresent
+    val visible = presence.visible
+    val reduceMotion = rememberReduceMotion()
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            progress.animateTo(1f, GlisseMotion.standard())
+        } else {
+            progress.animateTo(0f, GlisseMotion.standard())
+            presence.onExited()
+        }
+    }
+    BackHandler(enabled = visible) { onDismissRequest() }
+
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    val scope = rememberCoroutineScope()
+    val title = contentDescription ?: stringResource(R.string.a11y_image)
+
+    Box(modifier = Modifier.fillMaxSize().zIndex(5f)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = progress.value }
+                .background(Color.Black.copy(alpha = 0.92f))
+                .clearAndSetSemantics {}
+                .then(
+                    if (visible) {
+                        Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissRequest,
+                        )
+                    } else Modifier
+                ),
+        )
+        androidx.compose.foundation.Image(
+            bitmap = bitmap,
+            contentDescription = contentDescription,
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .safeDrawingPadding()
+                .padding(16.dp)
+                .graphicsLayer {
+                    materialize(progress.value, DIALOG_START_SCALE, reduceMotion)
+                    scaleX *= zoom
+                    scaleY *= zoom
+                    translationX = pan.x
+                    translationY = pan.y
+                }
+                .semantics {
+                    paneTitle = title
+                    dismiss { onDismissRequest(); true }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            val target = if (zoom > 1.01f) 1f else IMAGE_DOUBLE_TAP_ZOOM
+                            val startZoom = zoom
+                            val startPan = pan
+                            scope.launch {
+                                animate(0f, 1f, animationSpec = GlisseMotion.reposition()) { t, _ ->
+                                    zoom = startZoom + (target - startZoom) * t
+                                    pan = startPan * (1f - t)
+                                }
+                            }
+                        },
+                        // A tap on the picture itself does nothing; only the scrim closes.
+                        onTap = {},
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, panChange, zoomChange, _ ->
+                        zoom = (zoom * zoomChange).coerceIn(1f, IMAGE_MAX_ZOOM)
+                        pan = if (zoom > 1f) pan + panChange else Offset.Zero
+                    }
+                },
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .safeDrawingPadding()
+                .padding(12.dp)
+                .graphicsLayer { alpha = progress.value },
+        ) {
+            GlassSheetCloseButton(onClick = onDismissRequest)
+        }
+    }
+}
+
+private const val IMAGE_DOUBLE_TAP_ZOOM = 2.5f
+private const val IMAGE_MAX_ZOOM = 5f

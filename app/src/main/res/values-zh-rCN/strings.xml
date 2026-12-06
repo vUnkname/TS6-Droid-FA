@@ -351,4 +351,5 @@
     <string name="about_version_format">TS6 Droid v%1$s</string>
     <string name="update_downloading_percent">正在下载… %1$d%%</string>
     <string name="accessibility_service_desc">TeamSpeak 6 全局语音控制器</string>
+    <string name="a11y_image">图片</string>
 </resources>
