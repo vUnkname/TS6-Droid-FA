@@ -475,8 +475,10 @@ fun GlassSlider(
 }
 
 /**
- * One of 2-5 options side by side (Glisse's SegmentedControl): a capsule track with a glass thumb
- * that slides to the selected option. Labels are kept to one line and shrink to fit.
+ * One of 2-5 options side by side (Glisse's SegmentedControl): a capsule track with a white thumb
+ * under the chosen option. Pressing an option lifts the thumb into a glass lens under the finger,
+ * which can be dragged across the options and settles on the one it is let go over (see
+ * [selectionLensGestures]). Labels are kept to one line.
  */
 @Composable
 fun GlassSegmentedControl(
@@ -488,77 +490,81 @@ fun GlassSegmentedControl(
 ) {
     if (options.isEmpty()) return
     val g = Glisse.colors
-    val haptics = rememberHaptics()
-    val inset = 3.dp
+    val inset = 2.dp
+    val lens = rememberSelectionLens()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val currentOnSelect by rememberUpdatedState(onSelect)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(size.height)
-            .fieldGlass(
-                fill = g.segmentTrack,
-                outline = g.fieldOutline,
-                rim = if (g.isDark) 0.06f else 0.3f,
-                shape = CircleShape,
-            ),
+            .height(size.height),
     ) {
-        val slot = (maxWidth - inset * 2) / options.size
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val thumbX by animateDpAsState(
-            targetValue = slot * selectedIndex.coerceIn(0, options.lastIndex),
-            animationSpec = GlisseMotion.reposition(),
-            label = "segmentThumb",
+        val slotPx = constraints.maxWidth.toFloat() / options.size
+        // The track, clipped to its capsule; the lens is drawn outside it so it can grow past it.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .fieldGlass(
+                    fill = g.segmentTrack,
+                    outline = g.fieldOutline,
+                    rim = if (g.isDark) 0.06f else 0.3f,
+                    shape = CircleShape,
+                ),
         )
         Box(
             modifier = Modifier
-                .align(if (rtl) Alignment.CenterEnd else Alignment.CenterStart)
-                .padding(horizontal = inset)
-                .offset(x = if (rtl) -thumbX else thumbX)
-                .width(slot)
-                .fillMaxHeight()
-                .padding(vertical = inset)
-                .shadow(if (g.isDark) 0.dp else 2.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
-                .clip(CircleShape)
-                .background(g.segmentThumb),
-        )
-        Row(modifier = Modifier.fillMaxSize().padding(horizontal = inset)) {
-            options.forEachIndexed { index, label ->
-                val selected = index == selectedIndex
-                // Press state: the label dims and dips under the finger before the thumb moves.
-                val segmentInteraction = remember { MutableInteractionSource() }
-                val segmentPressed by segmentInteraction.collectIsPressedAsState()
-                val segmentScale by animateFloatAsState(
-                    targetValue = if (segmentPressed) 0.94f else 1f,
-                    animationSpec = GlisseMotion.press(),
-                    label = "segmentPress$index",
+                .matchParentSize()
+                .selectionLensGestures(
+                    state = lens,
+                    count = options.size,
+                    selectedIndex = selectedIndex,
+                    slotPx = slotPx,
+                    startPx = 0f,
+                    rtl = rtl,
+                    onSelect = onSelect,
                 )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .scale(segmentScale)
-                        .alpha(if (segmentPressed && !selected) 0.7f else 1f)
-                        .selectable(
-                            selected = selected,
-                            interactionSource = segmentInteraction,
-                            indication = null,
-                            role = Role.Tab,
-                            onClick = {
-                                if (index != selectedIndex) haptics.perform(Haptic.Tick)
-                                onSelect(index)
-                            },
-                        )
-                        .padding(horizontal = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        color = g.foreground,
-                        fontSize = if (size == GlassControlSize.Small) 12.sp else 13.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
+                .drawBehind {
+                    val insetPx = inset.toPx()
+                    val x = lens.x.value
+                    val area = this.size
+                    val left = if (rtl) area.width - x - slotPx + insetPx else x + insetPx
+                    drawSelectionLens(
+                        topLeft = Offset(left, insetPx),
+                        size = androidx.compose.ui.geometry.Size(slotPx - insetPx * 2, area.height - insetPx * 2),
+                        lift = lens.lift.value,
+                        restFill = g.segmentThumb,
+                        restShadow = if (g.isDark) Color.Transparent else Color.Black.copy(alpha = 0.12f),
+                        dark = g.isDark,
+                        growX = 24.dp,
+                        growY = 16.dp,
                     )
+                },
+        ) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                options.forEachIndexed { index, label ->
+                    val selected = index == selectedIndex
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Tab
+                                this.selected = selected
+                                onClick { currentOnSelect(index); true }
+                            }
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            color = g.foreground,
+                            fontSize = if (size == GlassControlSize.Small) 12.sp else 13.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }
