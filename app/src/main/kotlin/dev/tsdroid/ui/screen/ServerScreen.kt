@@ -1,5 +1,7 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.swipeDownToDismiss
+import dev.tsdroid.ui.component.rememberSwipeDismissState
 import dev.tsdroid.ui.component.scrollEdgeFade
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -592,14 +594,24 @@ fun ServerScreen(
                 animationSpec = GlisseMotion.standard(),
                 label = "fileManager",
             )
+            // Pulled down from its header or from the top of its list, it closes like a sheet.
+            val fileManagerSwipe = rememberSwipeDismissState()
+            val fileManagerGone = !fileManagerOpen && fileManagerProgress >= 1f
+            LaunchedEffect(fileManagerGone) { if (fileManagerGone) fileManagerSwipe.reset() }
             if (fileManagerOpen || fileManagerProgress < 1f) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            if (reduceMotion) alpha = 1f - fileManagerProgress
-                            else translationY = size.height * fileManagerProgress
-                        },
+                            if (reduceMotion) {
+                                alpha = 1f - fileManagerProgress
+                                translationY = fileManagerSwipe.offset
+                            } else {
+                                // The exit carries on from where the finger let go.
+                                translationY = maxOf(size.height * fileManagerProgress, fileManagerSwipe.offset)
+                            }
+                        }
+                        .swipeDownToDismiss(fileManagerSwipe, onDismiss = { viewModel.closeFileManager() }),
                 ) {
                     FileManagerDialog(
                         currentPath = currentFilePath,
@@ -638,6 +650,9 @@ fun ServerScreen(
                 animationSpec = GlisseMotion.standard(),
                 label = "chat",
             )
+            val chatSwipe = rememberSwipeDismissState()
+            val chatGone = !chatOpen && chatProgress >= 1f
+            LaunchedEffect(chatGone) { if (chatGone) chatSwipe.reset() }
             if (chatEverOpened) {
                 Box(
                     modifier = Modifier
@@ -651,11 +666,12 @@ fun ServerScreen(
                                 alpha = 1f - chatProgress
                                 // Stays composed when closed: park it off screen so the invisible
                                 // panel cannot take touches meant for the tree under it.
-                                translationY = if (chatProgress >= 1f) size.height else 0f
+                                translationY = if (chatProgress >= 1f) size.height else chatSwipe.offset
                             } else {
-                                translationY = size.height * chatProgress
+                                translationY = maxOf(size.height * chatProgress, chatSwipe.offset)
                             }
-                        },
+                        }
+                        .swipeDownToDismiss(chatSwipe, onDismiss = { chatOpen = false }),
                 ) {
                     ChatPanel(
                         chatTab = chatTab,
