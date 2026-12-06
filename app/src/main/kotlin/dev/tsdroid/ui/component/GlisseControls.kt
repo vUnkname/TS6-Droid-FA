@@ -18,8 +18,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,7 +62,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -102,6 +98,10 @@ import dev.tsdroid.ui.theme.rememberHaptics
 import dev.tsdroid.han.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.positionChange
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 // The app's Liquid Glass controls, after Glisse (https://glisse.kelvinzhang.ca): every control is
@@ -312,7 +312,10 @@ fun GlassProgress(progress: Float, modifier: Modifier = Modifier) {
 }
 
 /**
- * Glisse's slider: a 6dp rail with an accent fill and a white glass pill for a thumb. [steps] works
+ * Glisse's slider, motion included: a 6dp rail with an accent fill and, at rest, a small white
+ * knob. When a finger lands the knob lifts on a quick spring into a larger lens of clear glass,
+ * through which the rail shows thicker, as if magnified; it follows the finger and sinks back into
+ * a knob on release (slider.tsx, styles.css .lg-slider). A tap moves it to the finger. [steps] works
  * like Material's (the number of stops between the ends); [onValueChangeFinished] fires on release.
  */
 @Composable
@@ -332,18 +335,14 @@ fun GlassSlider(
     val g = Glisse.colors
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val reduceMotion = dev.tsdroid.ui.theme.rememberReduceMotion()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val currentValue by rememberUpdatedState(value)
     val currentOnChange by rememberUpdatedState(onValueChange)
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
     var dragging by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
-    val thumbWidth = 38.dp
-    val thumbHeight = 24.dp
-    val thumbScale by animateFloatAsState(
-        targetValue = if (dragging) 1.12f else 1f,
-        animationSpec = GlisseMotion.press(),
-        label = "sliderThumb",
-    )
+    val lift = remember { androidx.compose.animation.core.Animatable(0f) }
 
     fun snap(raw: Float): Float {
         val clamped = raw.coerceIn(valueRange.start, valueRange.endInclusive)
@@ -359,6 +358,12 @@ fun GlassSlider(
         if (next == currentValue) return
         if (steps > 0) haptics.perform(Haptic.Tick)
         currentOnChange(next)
+    }
+
+    fun liftTo(target: Float) {
+        scope.launch {
+            if (reduceMotion) lift.snapTo(target) else lift.animateTo(target, GlisseMotion.lift)
+        }
     }
 
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
@@ -389,90 +394,128 @@ fun GlassSlider(
             },
     ) {
         val widthPx = with(density) { maxWidth.toPx() }
-        val thumbPx = with(density) { thumbWidth.toPx() }
-        val travel = (widthPx - thumbPx).coerceAtLeast(1f)
+        val restPx = with(density) { (SLIDER_THUMB_W * SLIDER_SCALE_REST).toPx() }
+        val travel = (widthPx - restPx).coerceAtLeast(1f)
         fun valueAt(x: Float): Float {
-            val f = ((x - thumbPx / 2f) / travel).coerceIn(0f, 1f)
+            val f = ((x - restPx / 2f) / travel).coerceIn(0f, 1f)
             val directed = if (rtl) 1f - f else f
             return snap(valueRange.start + directed * span)
         }
+        fun thumbCenter(): Float {
+            val f = ((currentValue - valueRange.start) / span).coerceIn(0f, 1f)
+            return restPx / 2f + (if (rtl) 1f - f else f) * travel
+        }
         val gestures = if (enabled) {
-            Modifier
-                .pointerInput(valueRange, steps, rtl, widthPx) {
-                    detectTapGestures(onTap = { offset ->
-                        emit(valueAt(offset.x))
-                        currentOnFinished?.invoke()
-                    })
-                }
-                .pointerInput(valueRange, steps, rtl, widthPx) {
+            Modifier.pointerInput(valueRange, steps, rtl, widthPx, reduceMotion) {
+                val slop = viewConfiguration.touchSlop
+                val reach = 24.dp.toPx()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    down.consume()
                     // Where on the thumb it was caught: a thumb grabbed off-centre keeps that offset
-                    // under the finger instead of jumping so its centre lands there (Apple: respect
-                    // the offset from where they grabbed it). A drag that starts on the bare rail
-                    // takes the thumb to the finger.
-                    var grabOffset = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset ->
-                            dragging = true
-                            val f = ((currentValue - valueRange.start) / span).coerceIn(0f, 1f)
-                            val thumbCenter = thumbPx / 2f + (if (rtl) 1f - f else f) * travel
-                            grabOffset = if (kotlin.math.abs(offset.x - thumbCenter) <= thumbPx / 2f + viewConfiguration.touchSlop) {
-                                offset.x - thumbCenter
-                            } else 0f
-                            emit(valueAt(offset.x - grabOffset))
-                        },
-                        onDragEnd = {
-                            dragging = false
-                            currentOnFinished?.invoke()
-                        },
-                        onDragCancel = {
-                            dragging = false
-                            currentOnFinished?.invoke()
-                        },
-                        // Absolute position rather than summed deltas: the first delta already
-                        // includes the touch slop that onDragStart's position accounts for.
-                        onHorizontalDrag = { change, _ ->
+                    // under the finger instead of jumping so its centre lands there. A drag that
+                    // starts on the bare rail takes the thumb to the finger.
+                    val centre = thumbCenter()
+                    val onThumb = kotlin.math.abs(down.position.x - centre) <= restPx / 2f + slop
+                    val grab = if (onThumb) down.position.x - centre else 0f
+                    // A knob that was caught lifts at once; one touched on the bare rail lifts when
+                    // the drag brings it to the finger, so it never lifts away from the finger.
+                    if (onThumb) liftTo(1f)
+                    var moved = false
+                    var dx = 0f
+                    var dy = 0f
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
                             change.consume()
-                            emit(valueAt(change.position.x - grabOffset))
-                        },
-                    )
+                            val near = change.position.y >= -reach && change.position.y <= size.height + reach
+                            if (!moved && near) emit(valueAt(change.position.x - grab))
+                            if (moved || near) currentOnFinished?.invoke()
+                            break
+                        }
+                        val delta = change.positionChange()
+                        dx += delta.x
+                        dy += delta.y
+                        if (!moved) {
+                            // A vertical swipe is the page scrolling: let it have the touch.
+                            if (kotlin.math.abs(dy) > slop && kotlin.math.abs(dy) > kotlin.math.abs(dx)) break
+                            if (kotlin.math.abs(dx) < slop) {
+                                val final = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                                if (final.changes.any { it.id == down.id && it.isConsumed }) break
+                                continue
+                            }
+                            moved = true
+                            dragging = true
+                            if (!onThumb) liftTo(1f)
+                        }
+                        change.consume()
+                        emit(valueAt(change.position.x - grab))
+                    }
+                    dragging = false
+                    liftTo(0f)
                 }
+            }
         } else Modifier
 
-        Box(modifier = Modifier.fillMaxSize().then(gestures)) {
-            // Rail, inset by half a thumb so the fill starts and ends under the thumb's centre.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = thumbWidth / 2)
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(g.rail),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .fillMaxHeight()
-                        .fillMaxWidth(shownFraction)
-                        .clip(CircleShape)
-                        .background(g.fill),
-                )
-            }
-            val thumbX = with(density) { (travel * shownFraction).toDp() }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = thumbX)
-                    .scale(thumbScale)
-                    .size(thumbWidth, thumbHeight)
-                    .shadow(4.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.22f))
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(0.75.dp, Color.Black.copy(alpha = 0.04f), CircleShape),
-            )
-        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(gestures)
+                .drawBehind {
+                    val l = lift.value
+                    val dark = g.isDark
+                    val cy = size.height / 2f
+                    val inset = restPx / 2f
+                    val cx = inset + (if (rtl) 1f - shownFraction else shownFraction) * travel
+                    fun rail(thickness: Float, alpha: Float) {
+                        val corner = androidx.compose.ui.geometry.CornerRadius(thickness / 2f)
+                        drawRoundRect(
+                            color = g.rail.copy(alpha = g.rail.alpha * alpha),
+                            topLeft = Offset(inset, cy - thickness / 2f),
+                            size = androidx.compose.ui.geometry.Size(size.width - 2f * inset, thickness),
+                            cornerRadius = corner,
+                        )
+                        val from = if (rtl) cx else inset
+                        val to = if (rtl) size.width - inset else cx
+                        if (to > from) drawRoundRect(
+                            color = g.fill.copy(alpha = g.fill.alpha * alpha),
+                            topLeft = Offset(from, cy - thickness / 2f),
+                            size = androidx.compose.ui.geometry.Size(to - from, thickness),
+                            cornerRadius = corner,
+                        )
+                    }
+                    rail(6.dp.toPx(), 1f)
+
+                    // The thumb: 60 by 40, shown at 0.6 at rest and full size lifted.
+                    val scale = SLIDER_SCALE_REST + (1f - SLIDER_SCALE_REST) * l
+                    val w = SLIDER_THUMB_W.toPx() * scale
+                    val h = SLIDER_THUMB_H.toPx() * scale
+                    val topLeft = Offset(cx - w / 2f, cy - h / 2f)
+                    val thumbSize = androidx.compose.ui.geometry.Size(w, h)
+                    with(GlassLens) {
+                        capsuleShadow(Color.Black.copy(alpha = 0.2f), blur = 24.dp.toPx() * scale, dy = 6.dp.toPx() * scale, size = thumbSize, topLeft = topLeft)
+                        // Through the lifted glass the rail shows thicker, as if magnified.
+                        if (l > 0.01f) clipPathCapsule(topLeft, thumbSize) {
+                            rail(8.dp.toPx() * (0.6f + 0.4f * l), l.coerceIn(0f, 1f))
+                        }
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = (1f - 0.9f * l).coerceIn(0f, 1f)),
+                            topLeft = topLeft,
+                            size = thumbSize,
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f),
+                        )
+                        capsuleRim(density.density, l, dark, topLeft, thumbSize)
+                    }
+                },
+        )
     }
 }
+
+/** Glisse's slider thumb at full size, while lifted; at rest it is shown at [SLIDER_SCALE_REST]. */
+private val SLIDER_THUMB_W = 60.dp
+private val SLIDER_THUMB_H = 40.dp
+private const val SLIDER_SCALE_REST = 0.6f
 
 /**
  * One of 2-5 options side by side (Glisse's SegmentedControl): a capsule track with a white thumb
