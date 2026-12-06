@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import dev.tsdroid.ui.icon.Solar
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -408,6 +409,21 @@ fun GlassDialogButton(
         loading = loading,
         size = GlassControlSize.Large,
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * The small round close button at the end of a sheet's header. Every sheet has one, so a swipe, a
+ * tap on the scrim or the back gesture is never the only way out (Apple: a sheet has a visible way
+ * to close it).
+ */
+@Composable
+fun GlassSheetCloseButton(onClick: () -> Unit) {
+    GlassButton(
+        onClick = onClick,
+        icon = Solar.X,
+        contentDescription = stringResource(R.string.close),
+        size = GlassControlSize.Small,
     )
 }
 

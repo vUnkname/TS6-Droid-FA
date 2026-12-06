@@ -81,6 +81,7 @@ fun AwayStatusSheet(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
+            GlassSheetCloseButton(onClick = onDismiss)
         }
 
         Text(

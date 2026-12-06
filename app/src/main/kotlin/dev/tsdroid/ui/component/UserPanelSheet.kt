@@ -121,6 +121,7 @@ fun UserPanelSheet(
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
+                GlassSheetCloseButton(onClick = onDismiss)
             }
 
             Spacer(Modifier.height(16.dp))

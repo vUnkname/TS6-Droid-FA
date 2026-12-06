@@ -95,6 +95,7 @@ fun WhisperListSheet(
                     destructive = true,
                 )
             }
+            GlassSheetCloseButton(onClick = onDismiss)
         }
 
         Text(
