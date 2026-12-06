@@ -11,6 +11,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -134,32 +135,63 @@ object Glisse {
 }
 
 /**
- * Apple's type ramp, sized for a phone held at reading distance: a 34sp large title, 17sp headlines,
- * 15-16sp body and 13sp footnotes. Bold only where Apple is bold; tracking tightened on the big sizes
- * the way SF tightens itself. Persian and Chinese fall back to the system fonts at the same metrics.
+ * Apple's type ramp, sized for a phone held at reading distance: a 32sp large title, 17sp headlines,
+ * 15-16sp body and 13sp footnotes. Hierarchy comes from weight, size and leading together.
+ *
+ * Tracking is size-specific, never one value for every size (WWDC 2020, "The Details of UI
+ * Typography"): large text is tightened, body text is left at 0 and small text is opened up a
+ * little. Leading runs the other way: tight on large titles, looser on body copy.
  */
-private val AppTypography = Typography(
+private val LatinTypography = Typography(
     // Large title — the title of a tab.
-    displaySmall = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp, letterSpacing = (-0.4).sp),
-    displayMedium = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold, lineHeight = 48.sp, letterSpacing = (-0.5).sp),
-    displayLarge = TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Bold, lineHeight = 60.sp, letterSpacing = (-0.6).sp),
+    displaySmall = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp, letterSpacing = (-0.5).sp),
+    displayMedium = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold, lineHeight = 46.sp, letterSpacing = (-0.7).sp),
+    displayLarge = TextStyle(fontSize = 52.sp, fontWeight = FontWeight.Bold, lineHeight = 58.sp, letterSpacing = (-0.9).sp),
     // Title 1-3.
-    headlineLarge = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp, letterSpacing = (-0.3).sp),
-    headlineMedium = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp, letterSpacing = (-0.2).sp),
-    headlineSmall = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp, letterSpacing = (-0.1).sp),
+    headlineLarge = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp, letterSpacing = (-0.3).sp),
+    headlineSmall = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
     // Headline / subheadline.
-    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp, letterSpacing = (-0.1).sp),
-    titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
+    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp, letterSpacing = (-0.15).sp),
+    titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, letterSpacing = (-0.1).sp),
     titleSmall = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
     // Body / callout / footnote.
     bodyLarge = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Normal, lineHeight = 22.sp),
     bodyMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Normal, lineHeight = 18.sp),
+    bodySmall = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Normal, lineHeight = 18.sp, letterSpacing = 0.1.sp),
     // Controls and captions.
     labelLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
-    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, lineHeight = 14.sp, letterSpacing = 0.1.sp),
+    labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp, letterSpacing = 0.1.sp),
+    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, lineHeight = 14.sp, letterSpacing = 0.2.sp),
 )
+
+/**
+ * The same ramp for Persian (and any Arabic-script UI language).
+ *
+ * Letter spacing is 0 throughout: Arabic script is cursive, and any tracking pulls the joined
+ * letters apart (it is what cut the last letter off large Persian titles). Leading is taller,
+ * because the script's ascenders and descenders reach further than Latin's.
+ */
+private val ArabicScriptTypography = Typography(
+    displaySmall = LatinTypography.displaySmall.copy(letterSpacing = 0.sp, lineHeight = 44.sp),
+    displayMedium = LatinTypography.displayMedium.copy(letterSpacing = 0.sp, lineHeight = 54.sp),
+    displayLarge = LatinTypography.displayLarge.copy(letterSpacing = 0.sp, lineHeight = 68.sp),
+    headlineLarge = LatinTypography.headlineLarge.copy(letterSpacing = 0.sp, lineHeight = 40.sp),
+    headlineMedium = LatinTypography.headlineMedium.copy(letterSpacing = 0.sp, lineHeight = 35.sp),
+    headlineSmall = LatinTypography.headlineSmall.copy(letterSpacing = 0.sp, lineHeight = 30.sp),
+    titleLarge = LatinTypography.titleLarge.copy(letterSpacing = 0.sp, lineHeight = 28.sp),
+    titleMedium = LatinTypography.titleMedium.copy(letterSpacing = 0.sp, lineHeight = 26.sp),
+    titleSmall = LatinTypography.titleSmall.copy(letterSpacing = 0.sp, lineHeight = 23.sp),
+    bodyLarge = LatinTypography.bodyLarge.copy(letterSpacing = 0.sp, lineHeight = 26.sp),
+    bodyMedium = LatinTypography.bodyMedium.copy(letterSpacing = 0.sp, lineHeight = 24.sp),
+    bodySmall = LatinTypography.bodySmall.copy(letterSpacing = 0.sp, lineHeight = 21.sp),
+    labelLarge = LatinTypography.labelLarge.copy(letterSpacing = 0.sp, lineHeight = 23.sp),
+    labelMedium = LatinTypography.labelMedium.copy(letterSpacing = 0.sp, lineHeight = 19.sp),
+    labelSmall = LatinTypography.labelSmall.copy(letterSpacing = 0.sp, lineHeight = 16.sp),
+)
+
+/** UI languages written in Arabic script. */
+private val ArabicScriptLanguages = setOf("fa", "ar", "ur", "ps", "ckb")
 
 /** Material's colour roles, filled from the Glisse palette so the stock components agree with it. */
 private fun materialScheme(g: GlisseColors) = if (g.isDark) {
@@ -241,7 +273,8 @@ private fun materialScheme(g: GlisseColors) = if (g.isDark) {
 }
 
 /**
- * The app theme: Glisse's Liquid Glass palette over Apple's type ramp.
+ * The app theme: Glisse's Liquid Glass palette over Apple's type ramp, in its Latin or its
+ * Arabic-script form depending on the UI language.
  *
  * [seedColor] is accepted for the callers that still pass the wallpaper's dominant colour, and is
  * deliberately ignored: Liquid Glass keeps one system accent whatever is behind the glass, and a
@@ -254,10 +287,12 @@ fun TsDroidTheme(
     content: @Composable () -> Unit,
 ) {
     val glisse = if (darkTheme) GlisseDark else GlisseLight
+    val language = LocalConfiguration.current.locales[0]?.language
+    val typography = if (language in ArabicScriptLanguages) ArabicScriptTypography else LatinTypography
     CompositionLocalProvider(LocalGlisseColors provides glisse) {
         MaterialTheme(
             colorScheme = materialScheme(glisse),
-            typography = AppTypography,
+            typography = typography,
             content = content,
         )
     }
