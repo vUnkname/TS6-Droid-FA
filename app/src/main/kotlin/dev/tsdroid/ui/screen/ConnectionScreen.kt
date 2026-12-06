@@ -1,5 +1,11 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.tsdroid.ui.component.scrollEdgeFade
@@ -253,7 +259,13 @@ fun ConnectionScreen(
 
         // While the bookmark menu is open, the screen under it is out of TalkBack's reach.
         val coveredByMenu = if (menuIndex != null) Modifier.clearAndSetSemantics {} else Modifier
-        Column(modifier = Modifier.fillMaxSize().then(coveredByMenu)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // Clear of a display cutout at the sides in landscape; the wallpaper still runs under it.
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                .then(coveredByMenu),
+        ) {
             CompactTopBar(
                 title = if (selectedTab == 0) stringResource(R.string.app_name)
                 else stringResource(R.string.tab_settings),
@@ -483,7 +495,10 @@ fun ConnectionScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)
-                            .height(400.dp),
+                            // Up to 400dp, but it gives way when the dialog is capped by the screen
+                            // (landscape, large text) instead of pushing the buttons off it.
+                            .heightIn(max = 400.dp)
+                            .weight(1f, fill = false),
                     )
                 },
                 dismissButton = {
@@ -783,6 +798,7 @@ private fun RunningSessionPill(
         material = GlassMaterial.Glass,
         modifier = Modifier
             .clip(CircleShape)
+            .minimumInteractiveComponentSize()
             .clickable(onClick = onClick, role = Role.Button),
         wallpaper = wallpaper,
         shape = CircleShape,

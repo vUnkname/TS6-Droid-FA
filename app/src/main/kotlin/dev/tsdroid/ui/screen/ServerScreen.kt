@@ -1173,7 +1173,9 @@ private fun GlassToolbarGroup(content: @Composable RowScope.() -> Unit) {
     val g = Glisse.colors
     Row(
         modifier = Modifier
-            .height(GlassControlSize.Medium.height)
+            // Tall enough for the buttons' 48dp touch areas, which then sit side by side without
+            // overlapping (Apple: spacing between controls matters as much as their size).
+            .height(GlassControlSize.Large.height)
             .clip(CircleShape)
             .background(g.field)
             .border(0.75.dp, g.fieldOutline, CircleShape),
@@ -1228,7 +1230,7 @@ private fun StatusDotButton(status: AwayStatus, color: Color, onClick: () -> Uni
     )
     Box(
         modifier = Modifier
-            .size(GlassControlSize.Medium.height)
+            .size(GlassControlSize.Large.height)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
             .semantics {
@@ -1386,7 +1388,7 @@ private fun WhisperHoldMic(
 
     Box(
         modifier = Modifier
-            .size(GlassControlSize.Medium.height)
+            .size(GlassControlSize.Large.height)
             .clip(CircleShape)
             .background(if (pressed) g.whisper.copy(alpha = 0.2f) else Color.Transparent)
             // Same latch as push-to-talk for assistive technology: activate to start, again to stop.

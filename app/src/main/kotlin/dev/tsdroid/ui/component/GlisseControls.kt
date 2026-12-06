@@ -189,8 +189,9 @@ fun GlassButton(
     }
 
     val base = modifier
-        // A small icon-only button keeps its look but gets the 48dp touch area (Apple: 44pt).
-        .let { if (iconOnly && size == GlassControlSize.Small) it.minimumInteractiveComponentSize() else it }
+        // Every button keeps its look but gets at least the 48dp touch area (Apple: 44pt; Material:
+        // 48dp), small text buttons and 40dp circles included.
+        .minimumInteractiveComponentSize()
         .scale(scale)
         .alpha((if (enabled) 1f else 0.4f) * pressDim)
         // An icon-only circle keeps its exact size; a labelled button grows taller with the system
@@ -238,8 +239,11 @@ fun GlassButton(
                     text = text,
                     fontSize = size.fontSize,
                     fontWeight = if (variant == GlassButtonVariant.Filled || destructive) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
+                    // Two lines before an ellipsis: a long label at a large text size wraps inside
+                    // the (now growing) capsule instead of losing its end.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -399,7 +403,8 @@ fun GlassSlider(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(36.dp)
+            // 48dp of touch height around the 6dp rail, so the thumb is easy to catch.
+            .height(48.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .semantics {
                 if (label != null) contentDescription = label

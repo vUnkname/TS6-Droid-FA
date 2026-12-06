@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -53,8 +54,10 @@ fun CompactTopBar(
             modifier = modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(if (large) height + 8.dp else height)
-                .padding(horizontal = 12.dp),
+                // A minimum, not a fixed height: at large system text sizes (and with Persian's taller
+                // lines) the title and subtitle push the bar taller instead of being cut off.
+                .heightIn(min = if (large) height + 8.dp else height)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -79,7 +82,7 @@ fun CompactTopBar(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelMedium,
-                        color = titleColor.copy(alpha = 0.6f),
+                        color = titleColor.copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

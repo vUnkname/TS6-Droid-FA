@@ -47,7 +47,7 @@ fun GlassMenuItem(
             .padding(horizontal = 6.dp)
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

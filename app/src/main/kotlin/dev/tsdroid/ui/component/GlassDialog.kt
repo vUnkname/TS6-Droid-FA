@@ -1,5 +1,11 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
 import dev.tsdroid.han.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -292,9 +298,11 @@ private fun GlassDialogPanel(
         LiquidGlassPanel(
             modifier = Modifier
                 .align(Alignment.Center)
-                // Stays centred in the space above the keyboard when a field in it is typed in.
-                .imePadding()
-                .padding(horizontal = 28.dp)
+                // Stays inside the safe area (status bar, cutout, navigation bar) and centred in the
+                // space above the keyboard when a field in it is typed in; a tall dialog is capped
+                // there instead of running off screen in landscape or at large text sizes.
+                .safeDrawingPadding()
+                .padding(horizontal = 28.dp, vertical = 24.dp)
                 .widthIn(max = 400.dp)
                 // Materialises rather than just fading: the pane grows into place from a little
                 // smaller and comes into focus, and leaves the same way (Apple: "if something
@@ -318,20 +326,57 @@ private fun GlassDialogPanel(
                     // Glisse's alert actions: equal-width capsules along the bottom edge, the one to
                     // press last at the end.
                     if (dismissButton != null || confirmButton != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            if (dismissButton != null) {
-                                Box(modifier = Modifier.weight(1f)) { dismissButton() }
-                            }
-                            if (confirmButton != null) {
-                                Box(modifier = Modifier.weight(1f)) { confirmButton() }
-                            }
-                        }
+                        DialogActions(
+                            dismissButton = dismissButton,
+                            confirmButton = confirmButton,
+                            modifier = Modifier.padding(top = 20.dp),
+                        )
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A dialog's buttons: side by side in equal halves when both labels fit, stacked full width (the
+ * confirming one on top, as iOS alerts stack) when either would not — at a large text size or with a
+ * long translation — so a label is never squeezed or cut.
+ */
+@Composable
+private fun DialogActions(
+    dismissButton: (@Composable () -> Unit)?,
+    confirmButton: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val buttons = listOfNotNull(dismissButton, confirmButton)
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = { buttons.forEach { button -> Box { button() } } },
+    ) { measurables, constraints ->
+        val gap = 10.dp.roundToPx()
+        val width = constraints.maxWidth
+        val half = if (measurables.size > 1) (width - gap) / 2 else width
+        val stack = measurables.size > 1 && measurables.any { it.maxIntrinsicWidth(Constraints.Infinity) > half }
+        if (!stack) {
+            val placeables = measurables.map { it.measure(Constraints.fixedWidth(half)) }
+            val height = placeables.maxOf { it.height }
+            layout(width, height) {
+                var x = 0
+                placeables.forEach { p ->
+                    p.place(x, (height - p.height) / 2)
+                    x += half + gap
+                }
+            }
+        } else {
+            // Stacked: confirm first, then dismiss.
+            val placeables = measurables.reversed().map { it.measure(Constraints.fixedWidth(width)) }
+            val height = placeables.sumOf { it.height } + gap * (placeables.size - 1)
+            layout(width, height) {
+                var y = 0
+                placeables.forEach { p ->
+                    p.place(0, y)
+                    y += p.height + gap
                 }
             }
         }
@@ -566,6 +611,9 @@ private fun GlassBottomSheetPanel(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 // Glisse's sheet floats: inset from the sides and the bottom edge, rounded all round.
+                // A tall sheet stops short of the status bar instead of growing under it.
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 16.dp)
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(8.dp)

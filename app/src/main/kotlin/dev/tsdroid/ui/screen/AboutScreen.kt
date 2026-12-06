@@ -1,5 +1,10 @@
 package dev.tsdroid.ui.screen
 
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
 import dev.tsdroid.ui.component.scrollEdgeFade
 import android.content.Intent
 import android.net.Uri
@@ -121,7 +126,11 @@ fun AboutScreen(onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         AnimeBackground(enabled = animeBackground)
         CompositionLocalProvider(LocalContentColor provides Glisse.colors.foreground) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+            ) {
                 CompactTopBar(
                     title = stringResource(R.string.about_software),
                     navigationIcon = { GlassBackButton(onClick = onBack) },
