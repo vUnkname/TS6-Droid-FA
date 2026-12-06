@@ -30,17 +30,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.TimeSource
 
-/** Branding stays up this long even when everything was ready before the first frame. */
-private const val MINIMUM_VISIBLE_MS = 450L
+/**
+ * No artificial minimum: when everything is ready before the first frame, the app opens at once
+ * (Apple: kill latency; never hold people behind a timer). Kept as a named zero so the hand-over
+ * below still reads as a deliberate choice.
+ */
+private const val MINIMUM_VISIBLE_MS = 0L
 
 /**
  * How long the wallpaper is waited for before the app is let in anyway.
  *
- * Long enough for a slow mobile connection to finish the download, short enough that a dead network
- * cannot turn the splash into a hang. Past it the app opens without a wallpaper and the image fades
- * in when it finally lands.
+ * Enough for a cached image to be decoded and frosted (the usual case, well under this), but short:
+ * the wallpaper is decoration, and people must be able to start working at once (Apple: something
+ * appears immediately while loading). Past it the app opens on the built-in colour field and the
+ * image fades in when it lands — it was 8s, which a slow network turned into an 8-second wall.
  */
-private const val WALLPAPER_TIMEOUT_MS = 8_000L
+private const val WALLPAPER_TIMEOUT_MS = 1_000L
 
 /**
  * The startup gate.
