@@ -822,7 +822,7 @@ class TsConnectionService : LifecycleService(), ViewModelStoreOwner, SavedStateR
         return NotificationCompat.Builder(this, TsDroidApp.CHANNEL_ID_CONNECTION)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(statusText)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .addAction(0, muteLabel, muteIntent)
