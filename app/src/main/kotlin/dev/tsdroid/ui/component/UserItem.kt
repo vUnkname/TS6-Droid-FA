@@ -79,6 +79,9 @@ fun UserItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
+                    // Named, so TalkBack lists both actions by what they do.
+                    onClickLabel = if (onClick != null) stringResource(R.string.a11y_private_message) else null,
+                    onLongClickLabel = if (onLongClick != null) stringResource(R.string.a11y_member_options) else null,
                     onClick = { onClick?.invoke() },
                     onLongClick = { onLongClick?.invoke() },
                 )

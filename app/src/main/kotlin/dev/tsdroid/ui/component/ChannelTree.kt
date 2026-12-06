@@ -229,7 +229,11 @@ private fun ChannelRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                // Named actions, so TalkBack offers "Join channel" and the long-press whisper toggle
+                // instead of an anonymous double-tap-and-hold (Apple: alternatives to gestures).
                 .combinedClickable(
+                    onClickLabel = stringResource(R.string.a11y_join_channel),
+                    onLongClickLabel = stringResource(R.string.a11y_whisper_channel),
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )

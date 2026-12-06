@@ -333,4 +333,8 @@
     <string name="disconnect_confirm_title">از سرور جدا می‌شوید؟</string>
     <string name="disconnect_confirm_message">از کانال خارج می‌شوید و گفت‌وگوی صوتی پایان می‌یابد.</string>
     <string name="more_options">گزینه‌های بیشتر</string>
+    <string name="a11y_private_message">پیام خصوصی</string>
+    <string name="a11y_member_options">گزینه‌های کاربر</string>
+    <string name="a11y_join_channel">ورود به کانال</string>
+    <string name="a11y_whisper_channel">نجوا به کانال (افزودن یا حذف)</string>
 </resources>

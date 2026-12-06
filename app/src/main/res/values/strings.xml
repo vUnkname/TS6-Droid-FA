@@ -333,4 +333,8 @@
     <string name="disconnect_confirm_title">Se déconnecter du serveur ?</string>
     <string name="disconnect_confirm_message">Vous quitterez le canal et la conversation vocale prendra fin.</string>
     <string name="more_options">Plus d’options</string>
+    <string name="a11y_private_message">Message privé</string>
+    <string name="a11y_member_options">Options du membre</string>
+    <string name="a11y_join_channel">Rejoindre le canal</string>
+    <string name="a11y_whisper_channel">Chuchoter au canal (ajouter ou retirer)</string>
 </resources>

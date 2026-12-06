@@ -333,4 +333,8 @@
     <string name="disconnect_confirm_title">Disconnect from the server?</string>
     <string name="disconnect_confirm_message">You will leave the channel and the voice session will end.</string>
     <string name="more_options">More options</string>
+    <string name="a11y_private_message">Private message</string>
+    <string name="a11y_member_options">Member options</string>
+    <string name="a11y_join_channel">Join channel</string>
+    <string name="a11y_whisper_channel">Whisper to channel (add or remove)</string>
 </resources>
