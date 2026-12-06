@@ -330,7 +330,7 @@ fun ServerScreen(
                                 icon = if (whisperHasTargets) Solar.WhisperBold else Solar.Whisper,
                                 contentDescription = stringResource(R.string.whisper_list_title),
                                 variant = GlassButtonVariant.Plain,
-                                tint = if (whisperHasTargets) Glisse.colors.positive else Glisse.colors.foreground,
+                                tint = if (whisperHasTargets) Glisse.colors.whisper else Glisse.colors.foreground,
                             )
                             GlassButton(
                                 onClick = { showServerInfo = true },
@@ -1031,7 +1031,7 @@ fun ChatPanel(
                             .fillMaxWidth()
                             .padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Glisse.colors.positive.copy(alpha = 0.14f))
+                            .background(Glisse.colors.whisper.copy(alpha = 0.14f))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1039,7 +1039,7 @@ fun ChatPanel(
                             Solar.WhisperBold,
                             contentDescription = null,
                             modifier = Modifier.size(IconSize.Small),
-                            tint = Glisse.colors.positive,
+                            tint = Glisse.colors.whisper,
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -1363,7 +1363,7 @@ private fun HoldToTalkButton(onPressChange: (Boolean) -> Unit) {
  * It is a second push-to-talk, not a mode switch: while held the microphone is
  * open and routed to the whisper list; on release both go back. The normal
  * microphone keeps talking to the channel, so the two never share a hidden
- * state — the amber tint and the whisper glyph are the only difference,
+ * state — the whisper tint and glyph are the only difference,
  * and either button works without preparing anything first.
  */
 @Composable
@@ -1374,7 +1374,7 @@ private fun WhisperHoldMic(
 ) {
     val g = Glisse.colors
     var pressed by remember { mutableStateOf(false) }
-    val tint = if (enabled) g.warning else LocalContentColor.current.copy(alpha = 0.35f)
+    val tint = if (enabled) g.whisper else LocalContentColor.current.copy(alpha = 0.35f)
     // `pointerInput(Unit)` keeps the lambda it was created with, so the newest
     // callbacks have to be read through these references on every press.
     val latestHold by rememberUpdatedState(onHold)
@@ -1388,7 +1388,7 @@ private fun WhisperHoldMic(
         modifier = Modifier
             .size(GlassControlSize.Medium.height)
             .clip(CircleShape)
-            .background(if (pressed) g.warning.copy(alpha = 0.2f) else Color.Transparent)
+            .background(if (pressed) g.whisper.copy(alpha = 0.2f) else Color.Transparent)
             // Same latch as push-to-talk for assistive technology: activate to start, again to stop.
             .semantics(mergeDescendants = true) {
                 role = Role.Button

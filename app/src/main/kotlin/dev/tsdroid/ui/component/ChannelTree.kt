@@ -266,14 +266,14 @@ private fun ChannelRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            // Whole-channel whisper target: the same green the member rows use.
+            // Whole-channel whisper target: the same whisper colour the member rows use.
             if (isWhisperTarget) {
                 Spacer(Modifier.width(8.dp))
                 Icon(
                     Solar.WhisperBold,
                     contentDescription = stringResource(R.string.whisper_channel_target),
                     modifier = Modifier.size(IconSize.Small),
-                    tint = g.positive,
+                    tint = g.whisper,
                 )
             }
             // A protected channel needs its password before the server accepts a

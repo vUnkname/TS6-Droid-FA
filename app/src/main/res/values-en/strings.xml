@@ -292,7 +292,7 @@
     <string name="whisper_target_offline">(offline)</string>
     <string name="whisper_talk_toast">%1$s is whispering to you</string>
     <string name="whisper_list_title">Whisper list</string>
-    <string name="whisper_list_hint">With this list non-empty, hold the amber whisper button next to the microphone to talk to these targets only; typed messages go to them too. Release to return to the channel.</string>
+    <string name="whisper_list_hint">With this list non-empty, hold the whisper button next to the microphone to talk to these targets only; typed messages go to them too. Release to return to the channel.</string>
     <string name="whisper_section_groups">Server groups</string>
     <string name="whisper_section_channels">Channels</string>
     <string name="whisper_section_members">Members</string>

@@ -92,7 +92,7 @@ fun UserItem(
                 nickname = user.nickname,
                 isTalking = user.isTalking,
                 // Own row: the server never echoes our talk status back, so the
-                // ring runs on local VAD — mark it amber while密聊 is on, which
+                // ring runs on local VAD — mark it in the whisper colour while密聊 is on, which
                 // is exactly when the microphone is going somewhere else.
                 isWhisperTalking = isWhisperTalking || (isSelf && isWhisperModeActive),
                 isRecording = user.isRecording,
@@ -142,7 +142,7 @@ fun UserItem(
                         if (isWhisperTarget) R.string.whisper_remove_target else R.string.whisper_add_target,
                     ),
                     variant = GlassButtonVariant.Plain,
-                    tint = if (isWhisperTarget) g.positive else content.copy(alpha = 0.6f),
+                    tint = if (isWhisperTarget) g.whisper else content.copy(alpha = 0.6f),
                 )
             }
 
@@ -196,15 +196,15 @@ private fun AvatarWithRing(
 ) {
     val g = Glisse.colors
     val ringActive = isTalking || isRecording
-    // Amber marks a whisper talker, matching the floating bubble's ring, so a
+    // The whisper colour marks a whisper talker, matching the floating bubble's ring, so a
     // private voice is never read as plain channel talk.
     val ringColor = when {
         isRecording -> g.destructive
-        isTalking && isWhisperTalking -> g.warning
+        isTalking && isWhisperTalking -> g.whisper
         isTalking -> g.positive
         else -> Color.Transparent
     }
-    // A whisper ring is dashed as well as amber, so it still reads as different without colour.
+    // A whisper ring is dashed as well as purple, so it still reads as different without colour.
     val dashedRing = isTalking && isWhisperTalking && !isRecording
 
     // The ring sits just outside the picture with a hairline gap, the way iOS rings an avatar,

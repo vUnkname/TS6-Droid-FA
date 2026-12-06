@@ -245,7 +245,7 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
     val talkingUserIds: StateFlow<Set<Int>> = _talkingUserIds.asStateFlow()
 
     // Subset of the above whose current burst arrived as a whisper packet —
-    // drives the amber ring so a whisper is never mistaken for channel talk
+    // drives the whisper ring so a whisper is never mistaken for channel talk
     private val _whisperTalkingUserIds = MutableStateFlow<Set<Int>>(emptySet())
     val whisperTalkingUserIds: StateFlow<Set<Int>> = _whisperTalkingUserIds.asStateFlow()
     

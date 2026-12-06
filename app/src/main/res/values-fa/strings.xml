@@ -292,7 +292,7 @@
     <string name="whisper_target_offline">(آفلاین)</string>
     <string name="whisper_talk_toast">%1$s دارد با شما زمزمه می‌کند</string>
     <string name="whisper_list_title">فهرست زمزمه ها</string>
-    <string name="whisper_list_hint">وقتی این فهرست خالی نیست، دکمه نارنجی زمزمه کنار میکروفن را نگه دارید تا فقط با این مخاطبان صحبت کنید؛ پیام‌های متنی هم برای آن‌ها فرستاده می‌شوند. برای برگشتن به کانال، دکمه را رها کنید.</string>
+    <string name="whisper_list_hint">وقتی این فهرست خالی نیست، دکمه زمزمه کنار میکروفن را نگه دارید تا فقط با این مخاطبان صحبت کنید؛ پیام‌های متنی هم برای آن‌ها فرستاده می‌شوند. برای برگشتن به کانال، دکمه را رها کنید.</string>
     <string name="whisper_section_groups">گروه‌های سرور</string>
     <string name="whisper_section_channels">کانال‌ها</string>
     <string name="whisper_section_members">اعضا</string>

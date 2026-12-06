@@ -291,7 +291,7 @@
     <string name="whisper_target_offline">（离线）</string>
     <string name="whisper_talk_toast">%1$s 正在密语</string>
     <string name="whisper_list_title">密语列表</string>
-    <string name="whisper_list_hint">列表非空时，按住麦克风旁边的琥珀色密聊键说话只发给这些目标；输入的文字也发给它们。松手即恢复频道发言。</string>
+    <string name="whisper_list_hint">列表非空时，按住麦克风旁边的密聊键说话只发给这些目标；输入的文字也发给它们。松手即恢复频道发言。</string>
     <string name="whisper_section_groups">服务器组</string>
     <string name="whisper_section_channels">频道</string>
     <string name="whisper_section_members">成员</string>

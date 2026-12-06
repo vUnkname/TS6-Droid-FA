@@ -292,7 +292,7 @@
     <string name="whisper_target_offline">(hors ligne)</string>
     <string name="whisper_talk_toast">%1$s vous chuchote</string>
     <string name="whisper_list_title">Liste de chuchotement</string>
-    <string name="whisper_list_hint">Tant que cette liste n’est pas vide, maintenez le bouton ambre à côté du micro pour ne parler qu’à ces cibles ; les messages écrits leur sont aussi adressés. Relâchez pour revenir au canal.</string>
+    <string name="whisper_list_hint">Tant que cette liste n’est pas vide, maintenez le bouton de chuchotement à côté du micro pour ne parler qu’à ces cibles ; les messages écrits leur sont aussi adressés. Relâchez pour revenir au canal.</string>
     <string name="whisper_section_groups">Groupes de serveur</string>
     <string name="whisper_section_channels">Salons</string>
     <string name="whisper_section_members">Membres</string>

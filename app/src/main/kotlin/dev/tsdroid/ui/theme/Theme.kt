@@ -84,6 +84,12 @@ data class GlisseColors(
     val positive: Color,
     /** Amber for status symbols (away, locally muted), at 3:1 or more on light glass. */
     val warning: Color,
+    /**
+     * Whisper (密聊), and only whisper: the target toggles, the hold button, the banner and the
+     * talking ring of a whispered voice. One colour, one meaning (Apple) — green is talking and
+     * online, amber is away and muted, red is destructive.
+     */
+    val whisper: Color,
     /** The dim laid over the page behind an alert or a sheet. */
     val scrim: Color,
 )
@@ -117,6 +123,8 @@ val GlisseLight = GlisseColors(
     // light glass.
     positive = Color(0xFF248A3D),
     warning = Color(0xFFC93400),
+    // Apple's accessible purple: 3:1 or more on light glass.
+    whisper = Color(0xFF8944AB),
     scrim = Color(0f, 0f, 0f, 0.22f),
 )
 
@@ -146,6 +154,7 @@ val GlisseDark = GlisseColors(
     destructiveSolid = Color(0xFFD70015),
     positive = Color(0xFF30D158),
     warning = Color(0xFFFFB340),
+    whisper = Color(0xFFBF5AF2),
     scrim = Color(0f, 0f, 0f, 0.38f),
 )
 

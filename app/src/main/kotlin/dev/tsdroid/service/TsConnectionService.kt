@@ -561,7 +561,7 @@ class TsConnectionService : LifecycleService(), ViewModelStoreOwner, SavedStateR
     /**
      * Tell the user that someone opened a whisper at them. Debounced to one
      * toast per burst — an ongoing whisper conversation would otherwise cover
-     * the screen; the amber ring carries the continuous state.
+     * the screen; the whisper ring carries the continuous state.
      */
     private fun maybeNotifyWhisperTalk(speakerId: Int) {
         val now = System.currentTimeMillis()

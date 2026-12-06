@@ -76,7 +76,7 @@ fun WhisperListSheet(
                 if (targets.isEmpty) Solar.Whisper else Solar.WhisperBold,
                 contentDescription = null,
                 modifier = Modifier.size(IconSize.Medium),
-                tint = if (targets.isEmpty) LocalContentColor.current.copy(alpha = 0.72f) else Glisse.colors.positive,
+                tint = if (targets.isEmpty) LocalContentColor.current.copy(alpha = 0.72f) else Glisse.colors.whisper,
             )
             Spacer(Modifier.width(10.dp))
             Text(

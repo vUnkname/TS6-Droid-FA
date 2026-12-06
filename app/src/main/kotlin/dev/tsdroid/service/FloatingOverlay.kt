@@ -440,7 +440,7 @@ private fun CollapsedBubble(
                         else -> 0.75.dp
                     },
                     color = when {
-                        whisperTint -> WhisperAmber
+                        whisperTint -> Glisse.colors.whisper
                         talking -> liveColor
                         speaking -> g.fill
                         else -> Color.White.copy(alpha = 0.35f)
@@ -1136,7 +1136,7 @@ private fun ActionBar(
 
 /**
  * A round glass button that is held rather than tapped; used for hold-to-whisper. Same size and
- * material as the [GlassButton]s beside it, amber while the whisper is open.
+ * material as the [GlassButton]s beside it, in the whisper colour while the whisper is open.
  */
 @Composable
 private fun HoldActionButton(
@@ -1159,12 +1159,12 @@ private fun HoldActionButton(
             .clip(CircleShape)
             .background(
                 when {
-                    active -> WhisperAmber.copy(alpha = if (pressed) 0.34f else 0.22f)
+                    active -> Glisse.colors.whisper.copy(alpha = if (pressed) 0.34f else 0.22f)
                     else -> g.field
                 },
             )
             .glassRim(g.isDark)
-            .border(0.75.dp, if (active) WhisperAmber.copy(alpha = 0.5f) else g.fieldOutline, CircleShape)
+            .border(0.75.dp, if (active) Glisse.colors.whisper.copy(alpha = 0.5f) else g.fieldOutline, CircleShape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -1181,7 +1181,7 @@ private fun HoldActionButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (active) WhisperAmber else g.foreground,
+            tint = if (active) Glisse.colors.whisper else g.foreground,
             modifier = Modifier.size(IconSize.Medium),
         )
     }
@@ -1239,11 +1239,6 @@ private val AppPink = Color(0xFFFF69B4)
 /** Half transparent on purpose: the bubble must not hide much of what is behind it. */
 private const val AppPinkAlpha = 0.5f
 
-/**
- * 密聊 (whisper) colour, shared with the member list's amber ring: a private voice is
- * neither the blue of channel talk nor the app's live-microphone tint.
- */
-private val WhisperAmber = Color(0xFFFFB300)
 
 /** The panel's corner radius: a Glisse card. */
 private val PanelShape = RoundedCornerShape(24.dp)
