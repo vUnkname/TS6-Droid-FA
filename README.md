@@ -79,6 +79,19 @@ Everything below follows the two Apple design skills credited [above](#liquid-gl
 - **Accessibility.** A new *Reduce transparency* switch (Settings › Appearance) draws every surface solid; Android 14's higher contrast does the same and strengthens edges and secondary text; "Remove animations" turns slides into cross-fades. Small icon buttons get a 48dp touch area, and the password field's show/hide button has a label for screen readers.
 - **Typography.** Letter spacing now depends on size (tighter large titles, slightly looser small text). In Persian it is always 0, so joined letters never come apart, and lines are taller for the script.
 - **Servers tab.** The first tab is called *Servers* (with a server icon) instead of *Home*, after what it holds.
+- **Haptics.** Switches, segments, slider steps, push-to-talk and whisper, a connection that succeeds or fails each give a short system haptic that matches the action; nothing else buzzes.
+- **Menus, dialogs and sheets as layers.** Menus grow out of the button that opened them and come into focus as they grow; dialogs do the same in the middle of the screen. While a sheet is open the screen behind it steps back a little and rounds its corners. Every sheet has a visible close button, and Back always closes the top panel first.
+- **Gestures that follow the finger.** The chat and file panels close when pulled down, the chat's channel/private swipe tracks the finger and mirrors in right-to-left languages, and the slider thumb keeps the point where it was grabbed.
+- **Scroll edges.** Lists fade out where they meet the floating tab bar and the edges of the channel card instead of being cut on a hard line.
+- **Readable glass.** Each glass pane picks light or dark text from the part of the wallpaper under it, not from the picture as a whole. Secondary text, icons and status colours meet Apple's contrast minimums (4.5:1 for text, 3:1 for symbols).
+- **Colour with one meaning.** Blue is kept for the one primary action on a screen, red for destructive actions and alerts (never a filled red button), green for "on air", and whisper gets a purple of its own. Status is always said with a shape and words too, never colour alone.
+- **Touch and text size.** Every control has at least a 48dp touch area; buttons and rows grow with the system font size, and tab labels stay whole at 200 %.
+- **Screen readers.** TalkBack stays inside the open dialog, sheet or menu, reads talking, whispering, muted and away states, names the tap and long-press actions on channel and member rows, reads disabled rows as disabled, and can toggle push-to-talk and whisper without holding.
+- **Forms and errors.** The connection form shows what is missing under the field at fault. Failures read as sentences you can act on ("The server password is wrong", "That address couldn't be found") in every language instead of raw developer text.
+- **Notices.** Short messages ("Copied", "Saved") drop in as a glass capsule under the status bar, stay long enough to read (longer with Android's *Time to take action* setting) and close with a tap or an upward flick, instead of a Toast over the tab bar.
+- **Asking at the right moment.** Microphone and notification permissions are asked on the first connection rather than at start-up, the floating-window permission never blocks connecting, disconnecting asks first, and the app opens without waiting for the wallpaper.
+- **Pictures and messages.** Picture previews open in a glass viewer with a close button, pinch and double-tap zoom; chat text can be selected and copied.
+- **Fonts and icons.** The skills say to use the platform's own font and one consistent icon family on Android, so the app keeps Android's system font and the Solar icons. Apple's SF Pro and SF Symbols are licensed for Apple platforms only and are not shipped.
 
 ### v2.2.0-Han (2026-12-05)
 
