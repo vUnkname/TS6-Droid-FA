@@ -525,12 +525,15 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 R.string.error_nickname_in_use
             "server is full" in text || "max clients" in text || "maxclients" in text ->
                 R.string.error_server_full
+            // The native client lists the addresses the name resolved to; "[]" means it resolved to none.
             chain.any { it is java.net.UnknownHostException } || "unknown host" in text ||
-                "resolve" in text || "dns" in text || "no such host" in text -> R.string.error_address_not_found
+                "resolve" in text || "dns" in text || "no such host" in text ||
+                "\": []" in text -> R.string.error_address_not_found
             "network is unreachable" in text || "no route" in text -> R.string.error_no_network
             chain.any { it is java.net.SocketTimeoutException } || "timed out" in text ||
                 "timeout" in text -> R.string.error_timeout
-            chain.any { it is java.net.ConnectException } || "refused" in text -> R.string.error_server_unreachable
+            chain.any { it is java.net.ConnectException } || "refused" in text ||
+                "failed to connect to server" in text -> R.string.error_server_unreachable
             else -> fallback
         }
         return getApplication<Application>().getString(resource)
