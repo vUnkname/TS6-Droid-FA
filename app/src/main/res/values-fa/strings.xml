@@ -11,7 +11,7 @@
     <string name="language_persian">فارسی</string>
     <string name="language_french">Français</string>
     <string name="language_change_title">تغییر زبان</string>
-    <string name="language_change_message">برای تغییر زبان به %1$s، باید برنامه را ری‌استارت کنید.</string>
+    <string name="language_change_message">برای تغییر زبان به ⁨%1$s⁩، باید برنامه را ری‌استارت کنید.</string>
     <string name="restart">ری‌استارت</string>
     <string name="mute_user">بی‌صدا کردن</string>
     <string name="unmute_user">باصدا کردن</string>
@@ -24,7 +24,7 @@
     <string name="password_optional">رمز عبور (اختیاری)</string>
     <string name="channel_optional">کانال اتصال (اختیاری)</string>
     <string name="default_channel">کانال اصلی</string>
-    <string name="channel_password_title">رمز کانال: %1$s</string>
+    <string name="channel_password_title">رمز کانال: ⁨%1$s⁩</string>
     <string name="channel_password_label">رمز عبور</string>
     <string name="channel_join">پیوستن</string>
     <string name="channel_password_required">این کانال نیاز به رمز عبور دارد</string>
@@ -67,7 +67,7 @@
     <string name="tab_settings">تنظیمات</string>
     <string name="no_connection">هیچ سروری وجود ندارد</string>
     <string name="empty_home_message">یک سرور اضافه کنید تا با یک لمس به آن وصل شوید.</string>
-    <string name="wallpaper_cache_size">حافظه تصاویر زمینه: %1$s مگابایت (%2$d عکس)</string>
+    <string name="wallpaper_cache_size">حافظه تصاویر زمینه: ⁨%1$s⁩ مگابایت (%2$d عکس)</string>
     <string name="wallpaper_max_cache">حداکثر اندازه: %1$d مگابایت</string>
     <string name="wallpaper_view_cache">مشاهده لیست تصاویر زمینه</string>
     <string name="wallpaper_cache_images">تصاویر</string>
@@ -111,7 +111,7 @@
     <string name="section_audio">صدا</string>
     <!-- Identity Export/Import -->
     <string name="identity_section">هویت</string>
-    <string name="identity_uid">آیدی هویت: %1$s</string>
+    <string name="identity_uid">آیدی هویت: ⁨%1$s⁩</string>
     <string name="identity_uid_none">هنوز ایجاد نشده است (در اولین اتصال ایجاد خواهد شد)</string>
     <string name="identity_export">خروجی گرفتن</string>
     <string name="identity_import">وارد کردن</string>
@@ -147,7 +147,7 @@
     <string name="update_check">چک کردن بروزرسانی ها</string>
     <string name="update_found">ورژن جدید موجود است</string>
     <string name="update_already_latest">بروزرسانی وجود ندارد</string>
-    <string name="update_available">نسخه %1$s در دسترس است</string>
+    <string name="update_available">نسخه ⁨%1$s⁩ در دسترس است</string>
     <string name="update_download">بروزرسانی کردن</string>
     <string name="update_downloading">درحال دانلود</string>
     <string name="update_later">لغو</string>
@@ -155,7 +155,7 @@
     <string name="close">بستن</string>
     <string name="filter_all">همه</string>
     <string name="message_channel_placeholder">پیام در کانال\u2026</string>
-    <string name="message_private_placeholder">پیام دادن به %1$s\u2026</string>
+    <string name="message_private_placeholder">پیام دادن به ⁨%1$s⁩\u2026</string>
     <string name="send">ارسال</string>
     <string name="user_fallback">کاربر #%1$d</string>
 
@@ -168,8 +168,8 @@
 
     <!-- MessageBubble -->
     <string name="image">تصویر</string>
-    <string name="file_attachment_info">%1$s \u00B7 فایل اشتراکی</string>
-    <string name="file_attachment_server">%1$s \u00B7 فایل سرور</string>
+    <string name="file_attachment_info">⁨%1$s⁩ \u00B7 فایل اشتراکی</string>
+    <string name="file_attachment_server">⁨%1$s⁩ \u00B7 فایل سرور</string>
     <string name="tap_to_download">برای دانلود لمس کنید</string>
     <string name="tap_to_view">برای مشاهده لمس کنید</string>
     <string name="tap_to_load_images">برای بارگذاری تصاویر لمس کنید</string>
@@ -180,7 +180,7 @@
     <string name="downloading">در حال دانلود\u2026</string>
     <string name="download">دانلود</string>
     <string name="file_saved_label">در پوشه دانلودها ذخیره شد</string>
-    <string name="file_saved">%1$s ذخیره شد</string>
+    <string name="file_saved">⁨%1$s⁩ ذخیره شد</string>
     <string name="attach_file">افزودن فایل</string>
     <string name="file_size_bytes">%1$d بایت</string>
     <string name="file_size_kb">%1$.1f کیلوبایت</string>
@@ -193,7 +193,7 @@
     <string name="new_folder">پوشه جدید</string>
     <string name="rename">تغییر نام</string>
     <string name="delete_file">حذف</string>
-    <string name="confirm_delete">%1$s حذف شود؟</string>
+    <string name="confirm_delete">⁨%1$s⁩ حذف شود؟</string>
     <string name="enter_folder_name">نام پوشه</string>
     <string name="enter_new_name">نام جدید</string>
     <string name="refresh">بازخوانی</string>
@@ -201,7 +201,7 @@
     <string name="folder">پوشه</string>
     <string name="upload">بارگذاری</string>
     <string name="share_in_channel">کانال فعلی</string>
-    <string name="share_file_title">اشتراک‌گذاری %1$s</string>
+    <string name="share_file_title">اشتراک‌گذاری ⁨%1$s⁩</string>
 
     <!-- Notification -->
     <string name="notif_unmute">باصدا کردن</string>
@@ -278,19 +278,19 @@
     <string name="whisper_clear_list">پاک کردن فهرست</string>
     <string name="whisper_hold_mic">برای زمزمه کردن نگه دارید</string>
     <string name="whisper_need_targets">فهرست زمزمه ها خالی است؛ پیش از نگه داشتن دکمه صحبت، افرادی را به آن اضافه کنید.</string>
-    <string name="whisper_banner">فهرست زمزمه: %1$s</string>
-    <string name="whisper_placeholder">زمزمه کردن به %1$s\u2026</string>
+    <string name="whisper_banner">فهرست زمزمه: ⁨%1$s⁩</string>
+    <string name="whisper_placeholder">زمزمه کردن به ⁨%1$s⁩\u2026</string>
     <string name="whisper_add_target">افزودن به فهرست زمزمه</string>
     <string name="whisper_switch_label">زمزمه (ارسال صدا فقط برای این کاربر)</string>
     <string name="whisper_remove_target">حذف از فهرست زمزمه</string>
     <string name="whisper_channel_target">کانال در فهرست زمزمه است</string>
-    <string name="whisper_member_added">زمزمه کردن با %1$s آغاز شد</string>
-    <string name="whisper_member_removed">زمزمه کردن با %1$s متوقف شد</string>
-    <string name="whisper_channel_added">زمزمه کردن با کانال %1$s آغاز شد</string>
-    <string name="whisper_channel_removed">زمزمه کردن با کانال %1$s متوقف شد</string>
+    <string name="whisper_member_added">زمزمه کردن با ⁨%1$s⁩ آغاز شد</string>
+    <string name="whisper_member_removed">زمزمه کردن با ⁨%1$s⁩ متوقف شد</string>
+    <string name="whisper_channel_added">زمزمه کردن با کانال ⁨%1$s⁩ آغاز شد</string>
+    <string name="whisper_channel_removed">زمزمه کردن با کانال ⁨%1$s⁩ متوقف شد</string>
     <string name="whisper_list_full">فهرست زمزمه حداکثر %1$d مخاطب می‌تواند داشته باشد</string>
     <string name="whisper_target_offline">(آفلاین)</string>
-    <string name="whisper_talk_toast">%1$s دارد با شما زمزمه می‌کند</string>
+    <string name="whisper_talk_toast">⁨%1$s⁩ دارد با شما زمزمه می‌کند</string>
     <string name="whisper_list_title">فهرست زمزمه ها</string>
     <string name="whisper_list_hint">وقتی این فهرست خالی نیست، دکمه زمزمه کنار میکروفن را نگه دارید تا فقط با این مخاطبان صحبت کنید؛ پیام‌های متنی هم برای آن‌ها فرستاده می‌شوند. برای برگشتن به کانال، دکمه را رها کنید.</string>
     <string name="whisper_section_groups">گروه‌های سرور</string>
