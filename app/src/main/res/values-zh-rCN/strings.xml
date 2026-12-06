@@ -63,7 +63,7 @@
     <string name="unmute_mic">取消静音</string>
     <string name="tab_channel">频道</string>
     <string name="tab_private">私信</string>
-    <string name="tab_home">主页</string>
+    <string name="tab_servers">服务器</string>
     <string name="tab_settings">设置</string>
     <string name="no_connection">暂无连接</string>
     <string name="empty_home_message">添加服务器，一键即可连接。</string>

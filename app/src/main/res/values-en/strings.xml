@@ -63,7 +63,7 @@
     <string name="unmute_mic">Unmute mic</string>
     <string name="tab_channel">Channel</string>
     <string name="tab_private">PM</string>
-    <string name="tab_home">Home</string>
+    <string name="tab_servers">Servers</string>
     <string name="tab_settings">Settings</string>
     <string name="no_connection">No connections</string>
     <string name="empty_home_message">Add a server to connect to it in one tap.</string>

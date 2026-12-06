@@ -64,7 +64,7 @@
     <string name="unmute_mic">Activer le micro</string>
     <string name="tab_channel">Channel</string>
     <string name="tab_private">MP</string>
-    <string name="tab_home">Accueil</string>
+    <string name="tab_servers">Serveurs</string>
     <string name="tab_settings">Paramètres</string>
     <string name="no_connection">Aucune connexion</string>
     <string name="empty_home_message">Ajoutez un serveur pour vous y connecter en un geste.</string>

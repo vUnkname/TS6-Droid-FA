@@ -63,7 +63,7 @@
     <string name="unmute_mic">وصل کردن میکروفن</string>
     <string name="tab_channel">کانال</string>
     <string name="tab_private">خصوصی</string>
-    <string name="tab_home">خانه</string>
+    <string name="tab_servers">سرورها</string>
     <string name="tab_settings">تنظیمات</string>
     <string name="no_connection">هیچ سروری وجود ندارد</string>
     <string name="empty_home_message">یک سرور اضافه کنید تا با یک لمس به آن وصل شوید.</string>

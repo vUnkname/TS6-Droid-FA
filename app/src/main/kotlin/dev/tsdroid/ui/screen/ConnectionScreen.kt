@@ -339,7 +339,7 @@ fun ConnectionScreen(
         val accessoryAlpha by animateFloatAsState(if (accessoryVisible) 1f else 0f, label = "addButtonAlpha")
         LiquidGlassNavBar(
             items = listOf(
-                LiquidGlassNavItem(Solar.Home, stringResource(R.string.tab_home), selectedIcon = Solar.HomeBold),
+                LiquidGlassNavItem(Solar.Server, stringResource(R.string.tab_servers), selectedIcon = Solar.ServerBold),
                 LiquidGlassNavItem(Solar.Settings, stringResource(R.string.tab_settings), selectedIcon = Solar.SettingsBold),
             ),
             selectedIndex = selectedTab,
