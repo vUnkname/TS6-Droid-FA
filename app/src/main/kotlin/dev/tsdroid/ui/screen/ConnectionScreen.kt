@@ -69,6 +69,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import dev.tsdroid.ui.component.glassPressGlow
+import dev.tsdroid.ui.component.glassPressGestures
+import dev.tsdroid.ui.component.rememberGlassPress
+import dev.tsdroid.ui.theme.rememberReduceMotion
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -393,19 +400,27 @@ fun ConnectionScreen(
             wallpaper = backdrop,
             modifier = Modifier.align(Alignment.BottomCenter).then(coveredByMenu),
             accessory = {
+                // Glisse's touch press, as on every glass button: it grows, lights under the finger
+                // and springs back past its size when let go.
+                val press = rememberGlassPress()
                 GlassCard(
                     material = GlassMaterial.Glass,
                     modifier = Modifier
                         .fillMaxSize()
+                        .glassPressGestures(press, accessoryVisible, rememberReduceMotion()) { showBottomSheet = true }
                         .graphicsLayer {
                             alpha = accessoryAlpha
                             val scale = 0.8f + 0.2f * accessoryAlpha
-                            scaleX = scale
-                            scaleY = scale
+                            scaleX = scale * press.scaleX.value
+                            scaleY = scale * press.scaleY.value
+                            translationX = press.shiftX.value
+                            translationY = press.shiftY.value
                         }
                         .clip(CircleShape)
-                        .clickable(enabled = accessoryVisible, role = Role.Button) { showBottomSheet = true }
-                        .semantics { if (!accessoryVisible) invisibleToUser() },
+                        .semantics {
+                            role = Role.Button
+                            if (accessoryVisible) onClick { showBottomSheet = true; true } else invisibleToUser()
+                        },
                     wallpaper = backdrop,
                     shape = CircleShape,
                     elevation = 12.dp,
@@ -416,7 +431,10 @@ fun ConnectionScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(4.dp)
-                            .background(Glisse.colors.fillSolid, CircleShape),
+                            .clip(CircleShape)
+                            // Pressed, the fill darkens as a filled button's does.
+                            .background(if (press.pressed) lerp(Glisse.colors.fillSolid, Color.Black, 0.15f) else Glisse.colors.fillSolid)
+                            .glassPressGlow(press),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
