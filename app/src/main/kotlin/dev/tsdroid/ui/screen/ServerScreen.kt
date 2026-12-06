@@ -112,6 +112,7 @@ import dev.tsdroid.ui.component.parseSpacer
 import dev.tsdroid.ui.component.rememberGlassBackdrop
 import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.rememberReduceMotion
 import dev.tsdroid.ui.theme.Haptic
 import dev.tsdroid.ui.theme.rememberHaptics
 import dev.tsdroid.ui.theme.Glisse
@@ -137,6 +138,7 @@ fun ServerScreen(
     initialAnimeBackground: Boolean,
     viewModel: ServerViewModel = viewModel(),
 ) {
+    val reduceMotion = rememberReduceMotion()
     val channels by viewModel.channels.collectAsStateWithLifecycle()
     val users by viewModel.users.collectAsStateWithLifecycle()
     val channelIcons by viewModel.channelIcons.collectAsStateWithLifecycle()
@@ -559,17 +561,22 @@ fun ServerScreen(
             )
             }
 
-            // File manager —slides up from bottom, fills content area
+            // File manager —slides up from bottom, fills content area. A critically damped spring
+            // rather than a fixed-length tween: it can be turned round mid-flight from where it is,
+            // and leaves along the path it came in by. With reduced motion it fades in place.
             val fileManagerProgress by animateFloatAsState(
                 targetValue = if (fileManagerOpen) 0f else 1f,
-                animationSpec = tween(300),
+                animationSpec = GlisseMotion.standard(),
                 label = "fileManager",
             )
             if (fileManagerOpen || fileManagerProgress < 1f) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationY = size.height * fileManagerProgress },
+                        .graphicsLayer {
+                            if (reduceMotion) alpha = 1f - fileManagerProgress
+                            else translationY = size.height * fileManagerProgress
+                        },
                 ) {
                     FileManagerDialog(
                         currentPath = currentFilePath,
@@ -605,7 +612,7 @@ fun ServerScreen(
             if (chatOpen) chatEverOpened = true
             val chatProgress by animateFloatAsState(
                 targetValue = if (chatOpen) 0f else 1f,
-                animationSpec = tween(300),
+                animationSpec = GlisseMotion.standard(),
                 label = "chat",
             )
             if (chatEverOpened) {
@@ -616,7 +623,16 @@ fun ServerScreen(
                         // instead of the whole window being panned up under the status bar.
                         .imePadding()
                         .clipToBounds()
-                        .graphicsLayer { translationY = size.height * chatProgress },
+                        .graphicsLayer {
+                            if (reduceMotion) {
+                                alpha = 1f - chatProgress
+                                // Stays composed when closed: park it off screen so the invisible
+                                // panel cannot take touches meant for the tree under it.
+                                translationY = if (chatProgress >= 1f) size.height else 0f
+                            } else {
+                                translationY = size.height * chatProgress
+                            }
+                        },
                 ) {
                     ChatPanel(
                         chatTab = chatTab,
