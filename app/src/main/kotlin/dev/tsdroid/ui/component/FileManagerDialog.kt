@@ -199,6 +199,7 @@ fun FileManagerDialog(
     // `contentColor` comes from the wallpaper actually behind the glass, so everything below
     // adapts through LocalContentColor instead of assuming a light backdrop.
     LiquidGlassPanel(
+        material = GlassMaterial.Content,
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { coordinates ->
@@ -344,6 +345,7 @@ fun FileManagerDialog(
                 modifier = Modifier.fillMaxSize(),
                 content = {
                     GlassCard(
+                        material = GlassMaterial.Glass,
                         modifier = Modifier.width(220.dp),
                         wallpaper = wallpaper,
                         shape = RoundedCornerShape(20.dp),

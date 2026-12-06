@@ -61,6 +61,7 @@ fun CrashReportOverlay(modifier: Modifier = Modifier) {
         // the user's is off or not loaded), like every other pane.
         val backdrop = rememberGlassBackdrop(AnimeWallpaperState.activeBitmap != null)
         GlassCard(
+            material = GlassMaterial.Glass,
             modifier = modifier
                 .fillMaxWidth()
                 .statusBarsPadding()

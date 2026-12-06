@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -79,6 +80,24 @@ data class LiquidGlassNavItem(
 )
 
 /**
+ * Which of Apple's two layers a surface belongs to.
+ *
+ * Apple keeps Liquid Glass for the functional layer that floats over the app (tab bars, toolbars,
+ * sheets, dialogs, menus) and gives content (lists, chat, settings groups, cards) a standard
+ * material instead: glass in the content layer "creates unnecessary complexity and a confusing
+ * hierarchy", and glass stacked on glass blurs the hierarchy the material exists to create.
+ */
+enum class GlassMaterial {
+    /** Liquid Glass: lighter veil, specular rim, inset shading. Floating controls only. */
+    Glass,
+    /**
+     * A thick standard material for content: a heavier veil that keeps text legible over any
+     * wallpaper, a plain hairline, no specular rim. The wallpaper still shows through, quietly.
+     */
+    Content,
+}
+
+/**
  * The frosted surface every panel and card is built from: the wallpaper actually behind the pane,
  * blurred, with the reference's inset bottom shadow, a specular rim and a soft drop shadow on top.
  *
@@ -92,6 +111,7 @@ fun LiquidGlassPanel(
     shape: Shape = RoundedCornerShape(28.dp),
     elevation: Dp = 10.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    material: GlassMaterial = GlassMaterial.Glass,
     content: @Composable BoxScope.(contentColor: Color) -> Unit,
 ) {
     Box(
@@ -108,6 +128,7 @@ fun LiquidGlassPanel(
         LiquidGlassSurface(
             wallpaper = wallpaper,
             shape = shape,
+            material = material,
             // Deliberately not matchParentSize(): the content must be able to size this panel.
             // The backdrop is painted in the draw phase, which never takes part in measurement, so
             // a pane can no longer be inflated by its own backdrop.
@@ -121,8 +142,10 @@ fun LiquidGlassPanel(
 }
 
 /**
- * A compact frosted surface for list rows and grouped settings: the same material as
- * [LiquidGlassPanel], with a lighter shadow so a long list does not read as a pile of slabs.
+ * A compact surface for list rows and grouped settings, with a lighter shadow than
+ * [LiquidGlassPanel] so a long list does not read as a pile of slabs. Content material by default;
+ * pass [GlassMaterial.Glass] only for something that floats over the content (a menu, a toast, a
+ * floating button).
  *
  * The backdrop-derived colour is published as `LocalContentColor`, so any inner [Text] or [Icon]
  * that does not set an explicit colour adapts to whatever is actually behind the glass instead of
@@ -135,6 +158,7 @@ fun GlassCard(
     shape: Shape = RoundedCornerShape(22.dp),
     elevation: Dp = 1.dp,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    material: GlassMaterial = GlassMaterial.Content,
     content: @Composable () -> Unit,
 ) {
     LiquidGlassPanel(
@@ -143,6 +167,7 @@ fun GlassCard(
         shape = shape,
         elevation = elevation,
         contentPadding = contentPadding,
+        material = material,
     ) { contentColor ->
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             content()
@@ -305,6 +330,7 @@ private fun LiquidGlassSurface(
     wallpaper: ImageBitmap?,
     shape: Shape,
     modifier: Modifier = Modifier,
+    material: GlassMaterial = GlassMaterial.Glass,
     /**
      * Painted behind the content when there is no wallpaper to blur — and only then.
      *
@@ -336,9 +362,14 @@ private fun LiquidGlassSurface(
     // The glass tint over the blurred backdrop (Glisse's `--lg-glass`): white in light, a dark smoke
     // in dark — a white veil in dark mode is what turned every pane milky grey. Skipped for a pane
     // that owns no background at all and must stay see-through.
+    // Content material is thicker: text-heavy surfaces need the contrast, and the difference is
+    // what tells content from the floating controls.
+    val isContent = material == GlassMaterial.Content
     val veil = when {
         backgroundColor == Color.Transparent -> Color.Transparent
         !hasBackdrop -> Color.Transparent
+        dark && isContent -> Color(30, 30, 33).copy(alpha = CONTENT_VEIL_ALPHA)
+        isContent -> Color.White.copy(alpha = CONTENT_VEIL_ALPHA)
         dark -> Color(40, 40, 44).copy(alpha = 0.52f)
         else -> Color.White.copy(alpha = 0.52f)
     }
@@ -357,12 +388,12 @@ private fun LiquidGlassSurface(
     // they would be a gradient artefact on a solid card.
     // Glisse's rim shine: 0.3 in light, 0.13 in dark, and only along the top edge.
     val topHighlight = when {
-        !hasBackdrop -> 0f
+        !hasBackdrop || isContent -> 0f
         lightBackdrop -> 0.30f
         else -> 0.13f
     }
     val insetShadow = when {
-        !hasBackdrop -> 0f
+        !hasBackdrop || isContent -> 0f
         lightBackdrop -> 0.04f
         else -> 0.10f
     }
@@ -451,7 +482,10 @@ private fun LiquidGlassSurface(
                 .matchParentSize()
                 .border(
                     width = 0.75.dp,
-                    brush = if (lightBackdrop) {
+                    brush = if (isContent) {
+                        // A plain hairline: content does not catch the light the way glass does.
+                        SolidColor(if (lightBackdrop) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.09f))
+                    } else if (lightBackdrop) {
                         Brush.verticalGradient(
                             0f to Color.White.copy(alpha = 0.70f),
                             0.5f to Color.Black.copy(alpha = 0.06f),
@@ -471,3 +505,6 @@ private fun LiquidGlassSurface(
         content(contentColor)
     }
 }
+
+/** How opaque the content material's veil is: Apple's thick material, over the blurred wallpaper. */
+private const val CONTENT_VEIL_ALPHA = 0.74f

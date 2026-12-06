@@ -98,6 +98,7 @@ import dev.tsdroid.ui.component.GlassBackButton
 import dev.tsdroid.ui.component.GlassButton
 import dev.tsdroid.ui.component.GlassButtonVariant
 import dev.tsdroid.ui.component.GlassCard
+import dev.tsdroid.ui.component.GlassMaterial
 import dev.tsdroid.ui.component.GlassControlSize
 import dev.tsdroid.ui.component.GlassSegmentedControl
 import dev.tsdroid.ui.component.GlassTextField
@@ -881,6 +882,7 @@ fun ChatPanel(
     // sheets. `contentColor` is derived from the wallpaper actually behind the glass, so the
     // children keep their contrast on any backdrop.
     LiquidGlassPanel(
+        material = GlassMaterial.Content,
         modifier = Modifier
             .fillMaxSize()
             .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),

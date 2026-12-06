@@ -89,6 +89,7 @@ import dev.tsdroid.ui.component.GlassBottomSheet
 import dev.tsdroid.ui.component.GlassButton
 import dev.tsdroid.ui.component.GlassButtonVariant
 import dev.tsdroid.ui.component.GlassCard
+import dev.tsdroid.ui.component.GlassMaterial
 import dev.tsdroid.ui.component.GlassControlSize
 import dev.tsdroid.ui.component.GlassDialog
 import dev.tsdroid.ui.component.GlassDialogButton
@@ -350,6 +351,7 @@ fun ConnectionScreen(
             modifier = Modifier.align(Alignment.BottomCenter),
             accessory = {
                 GlassCard(
+                    material = GlassMaterial.Glass,
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
@@ -385,7 +387,7 @@ fun ConnectionScreen(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = bottomClearance),
         ) { data ->
-            GlassCard(wallpaper = backdrop, shape = RoundedCornerShape(18.dp), elevation = 12.dp) {
+            GlassCard(material = GlassMaterial.Glass, wallpaper = backdrop, shape = RoundedCornerShape(18.dp), elevation = 12.dp) {
                 Text(
                     text = data.visuals.message,
                     style = MaterialTheme.typography.bodyMedium,
@@ -497,6 +499,7 @@ fun ConnectionScreen(
                         ) { menuIndex = null },
                 )
                 GlassCard(
+                    material = GlassMaterial.Glass,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         // A fixed width: a card measures itself from its widest child, so without it
@@ -760,6 +763,7 @@ private fun RunningSessionPill(
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GlassCard(
+        material = GlassMaterial.Glass,
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick, role = Role.Button),
