@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -194,6 +195,10 @@ fun FileManagerDialog(
     // in the title alone ellipsized away exactly the part that says where the user is.
     val folderName = currentPath.trimEnd('/').substringAfterLast('/').ifEmpty { "/" }
     val atRoot = currentPath == "/"
+    // Back walks up the folder tree before it closes the file manager, and closes an open row menu
+    // before anything else (registered later, so it wins).
+    BackHandler(enabled = !atRoot) { onNavigateUp() }
+    BackHandler(enabled = menuEntry != null) { menuEntry = null }
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // Full-screen glass panel: this used to be an opaque `colorScheme.surface` slab. The

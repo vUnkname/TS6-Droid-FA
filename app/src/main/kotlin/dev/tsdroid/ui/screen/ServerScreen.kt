@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import androidx.activity.compose.BackHandler
 import dev.tsdroid.data.AwayStatus
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
@@ -182,6 +183,11 @@ fun ServerScreen(
 
     var chatOpen by remember { mutableStateOf(false) }
     var chatEverOpened by remember { mutableStateOf(false) }
+    // The back gesture closes what was opened last before it leaves the server: the chat panel,
+    // then the file manager (Apple: how do I get out? never trap the user — and never throw them
+    // further out than they meant to go).
+    BackHandler(enabled = fileManagerOpen) { viewModel.closeFileManager() }
+    BackHandler(enabled = chatOpen) { chatOpen = false }
     var chatTab by remember { mutableIntStateOf(0) }
     var messageText by remember { mutableStateOf("") }
     // Conversations are identified by the peer's permanent uid, not by the session
