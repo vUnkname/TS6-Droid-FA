@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.screen
 
+import dev.tsdroid.ui.component.scrollEdgeFade
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.core.animate
@@ -574,8 +575,12 @@ fun ServerScreen(
                 channelIcons = channelIcons,
                 userAvatars = userAvatars,
                 selfId = viewModel.myClientId,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 8.dp),
+                // Rows fade out at the card's rounded edges instead of being cut on a hard line;
+                // the padding keeps them fully visible at rest.
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEdgeFade(top = 12.dp, bottomFadeStart = 12.dp),
+                contentPadding = PaddingValues(vertical = 12.dp),
             )
             }
 
