@@ -1,5 +1,6 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -181,8 +182,8 @@ fun GlassButton(
     val shape = CircleShape
 
     val (fill, contentColor) = when {
-        destructive && variant != GlassButtonVariant.Plain -> g.destructive to Color.White
-        variant == GlassButtonVariant.Filled -> (tint ?: g.fill) to Color.White
+        destructive && variant != GlassButtonVariant.Plain -> g.destructiveSolid to Color.White
+        variant == GlassButtonVariant.Filled -> (tint ?: g.fillSolid) to Color.White
         variant == GlassButtonVariant.Plain -> Color.Transparent to (if (destructive) g.destructive else tint ?: g.fill)
         else -> (if (pressed) g.fieldActive else g.field) to (tint ?: g.foreground)
     }
@@ -674,7 +675,7 @@ fun GlassSectionHeader(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
-        color = LocalContentColor.current.copy(alpha = 0.62f),
+        color = LocalContentColor.current.copy(alpha = 0.72f),
         modifier = modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp),
     )
 }
@@ -740,7 +741,7 @@ fun GlassSection(
             Text(
                 text = footer,
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.6f),
+                color = LocalContentColor.current.copy(alpha = 0.72f),
                 modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp),
             )
         }
@@ -759,7 +760,7 @@ fun GlassIconBadge(icon: ImageVector, color: Color, modifier: Modifier = Modifie
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(IconSize.Small))
+        Icon(icon, contentDescription = null, tint = BadgeColors.glyphOn(color), modifier = Modifier.size(IconSize.Small))
     }
 }
 
@@ -805,7 +806,7 @@ fun GlassRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = content.copy(alpha = 0.6f),
+                    color = content.copy(alpha = 0.72f),
                     modifier = Modifier.padding(top = 1.dp),
                 )
             }
@@ -815,7 +816,7 @@ fun GlassRow(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium,
-                color = content.copy(alpha = 0.6f),
+                color = content.copy(alpha = 0.72f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -828,7 +829,7 @@ fun GlassRow(
             Icon(
                 imageVector = Solar.Forward,
                 contentDescription = null,
-                tint = content.copy(alpha = 0.35f),
+                tint = content.copy(alpha = 0.55f),
                 modifier = Modifier
                     .size(IconSize.Small)
                     .then(if (LocalLayoutDirection.current == LayoutDirection.Rtl) Modifier.scale(-1f, 1f) else Modifier),
@@ -894,7 +895,7 @@ fun GlassValueLabel(label: String, value: String, modifier: Modifier = Modifier,
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = LocalContentColor.current.copy(alpha = 0.6f),
+            color = LocalContentColor.current.copy(alpha = 0.72f),
         )
     }
 }
@@ -912,6 +913,13 @@ object BadgeColors {
     val Teal = Color(0xFF40C8E0)
     val Cyan = Color(0xFF64D2FF)
     val Gray = Color(0xFF8E8E93)
+
+    /**
+     * The glyph colour on a badge of [background]: white where white keeps 3:1, a near-black where
+     * it would not (yellow, cyan, teal, green, orange).
+     */
+    fun glyphOn(background: Color): Color =
+        if (background.luminance() > 0.3f) Color(0xFF1C1C1E) else Color.White
 }
 
 /** A large hero icon in a glass disc, for empty states. */
@@ -943,7 +951,7 @@ fun GlassEmptyState(
             Text(
                 message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = LocalContentColor.current.copy(alpha = 0.62f),
+                color = LocalContentColor.current.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center,
             )
         }

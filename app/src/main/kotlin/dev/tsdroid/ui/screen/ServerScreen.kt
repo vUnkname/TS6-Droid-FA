@@ -330,7 +330,7 @@ fun ServerScreen(
                                 icon = if (whisperHasTargets) Solar.WhisperBold else Solar.Whisper,
                                 contentDescription = stringResource(R.string.whisper_list_title),
                                 variant = GlassButtonVariant.Plain,
-                                tint = if (whisperHasTargets) Glisse.colors.on else Glisse.colors.foreground,
+                                tint = if (whisperHasTargets) Glisse.colors.positive else Glisse.colors.foreground,
                             )
                             GlassButton(
                                 onClick = { showServerInfo = true },
@@ -1031,7 +1031,7 @@ fun ChatPanel(
                             .fillMaxWidth()
                             .padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Glisse.colors.on.copy(alpha = 0.14f))
+                            .background(Glisse.colors.positive.copy(alpha = 0.14f))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1039,7 +1039,7 @@ fun ChatPanel(
                             Solar.WhisperBold,
                             contentDescription = null,
                             modifier = Modifier.size(IconSize.Small),
-                            tint = Glisse.colors.on,
+                            tint = Glisse.colors.positive,
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -1151,7 +1151,7 @@ private fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
         modifier = modifier
             .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
             .clip(CircleShape)
-            .background(Glisse.colors.destructive)
+            .background(Glisse.colors.destructiveSolid)
             .padding(horizontal = 5.dp),
         contentAlignment = Alignment.Center,
     ) {

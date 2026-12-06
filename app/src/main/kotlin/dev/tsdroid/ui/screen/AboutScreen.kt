@@ -156,7 +156,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         Text(
                             text = "TS6 Droid v$versionName",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = LocalContentColor.current.copy(alpha = 0.6f),
+                            color = LocalContentColor.current.copy(alpha = 0.72f),
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -219,7 +219,7 @@ fun AboutScreen(onBack: () -> Unit) {
                                         Text(
                                             stringResource(R.string.about_contributions_count, contributor.contributions),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = LocalContentColor.current.copy(alpha = 0.6f),
+                                            color = LocalContentColor.current.copy(alpha = 0.72f),
                                         )
                                     }
                                 }

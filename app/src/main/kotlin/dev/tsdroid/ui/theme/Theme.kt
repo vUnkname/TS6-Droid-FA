@@ -62,15 +62,27 @@ data class GlisseColors(
     val rail: Color,
     /** `--lg-dialog-action`: a non-primary button inside an alert. */
     val dialogAction: Color,
-    /** `--lg-fill`: the accent — filled buttons, sliders, links, selected tabs. */
+    /** `--lg-fill`: the accent — sliders, links, selected tabs, tinted symbols. */
     val fill: Color,
+    /**
+     * The accent as a background under a white label (filled buttons). Darker than [fill] so the
+     * label keeps 4.5:1, as Apple asks for text up to 17pt.
+     */
+    val fillSolid: Color,
     /** `--lg-on`: a switch's track when on. */
     val on: Color,
     /** A switch's track when off. */
     val off: Color,
-    /** `--lg-destructive`. */
+    /** `--lg-destructive`: red labels and symbols. */
     val destructive: Color,
-    /** Status colours for the away / do-not-disturb indicators. */
+    /** Red as a background under a white label, dark enough for 4.5:1. */
+    val destructiveSolid: Color,
+    /**
+     * Green for status symbols, rings and dots (online, talking). [on] stays Apple's bright switch
+     * green; this one keeps 3:1 against light glass.
+     */
+    val positive: Color,
+    /** Amber for status symbols (away, locally muted), at 3:1 or more on light glass. */
     val warning: Color,
     /** The dim laid over the page behind an alert or a sheet. */
     val scrim: Color,
@@ -79,7 +91,8 @@ data class GlisseColors(
 val GlisseLight = GlisseColors(
     isDark = false,
     foreground = Color(0f, 0f, 0f, 0.88f),
-    muted = Color(60, 60, 67).copy(alpha = 0.6f),
+    // Glisse's 0.6 reads 2.7:1 on sheet glass; 0.78 brings secondary text to 4.5:1.
+    muted = Color(60, 60, 67).copy(alpha = 0.78f),
     glass = Color(255, 255, 255).copy(alpha = 0.6f),
     field = Color(252, 252, 252).copy(alpha = 0.55f),
     fieldActive = Color(236, 236, 240).copy(alpha = 0.85f),
@@ -95,10 +108,15 @@ val GlisseLight = GlisseColors(
     rail = Color(0f, 0f, 0f, 0.1f),
     dialogAction = Color(0f, 0f, 0f, 0.08f),
     fill = Color(0xFF0088FF),
+    fillSolid = Color(0xFF0071E3),
     on = Color(0xFF34C759),
     off = Color(120, 120, 128).copy(alpha = 0.18f),
     destructive = Color(0xFFFF383C),
-    warning = Color(0xFFFF9F0A),
+    destructiveSolid = Color(0xFFD70015),
+    // Apple's accessible (increased-contrast) green and orange: the bright ones fall under 2:1 on
+    // light glass.
+    positive = Color(0xFF248A3D),
+    warning = Color(0xFFC93400),
     scrim = Color(0f, 0f, 0f, 0.22f),
 )
 
@@ -121,9 +139,12 @@ val GlisseDark = GlisseColors(
     rail = Color(1f, 1f, 1f, 0.14f),
     dialogAction = Color(1f, 1f, 1f, 0.15f),
     fill = Color(0xFF0091FF),
+    fillSolid = Color(0xFF0071E3),
     on = Color(0xFF30D158),
     off = Color(120, 120, 128).copy(alpha = 0.36f),
     destructive = Color(0xFFFF4245),
+    destructiveSolid = Color(0xFFD70015),
+    positive = Color(0xFF30D158),
     warning = Color(0xFFFFB340),
     scrim = Color(0f, 0f, 0f, 0.38f),
 )

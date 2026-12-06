@@ -76,7 +76,7 @@ fun WhisperListSheet(
                 if (targets.isEmpty) Solar.Whisper else Solar.WhisperBold,
                 contentDescription = null,
                 modifier = Modifier.size(IconSize.Medium),
-                tint = if (targets.isEmpty) LocalContentColor.current.copy(alpha = 0.6f) else Glisse.colors.on,
+                tint = if (targets.isEmpty) LocalContentColor.current.copy(alpha = 0.72f) else Glisse.colors.positive,
             )
             Spacer(Modifier.width(10.dp))
             Text(
@@ -100,7 +100,7 @@ fun WhisperListSheet(
         Text(
             text = stringResource(R.string.whisper_list_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.6f),
+            color = LocalContentColor.current.copy(alpha = 0.72f),
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp),
         )
 
@@ -179,7 +179,7 @@ private fun NoteText(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
-        color = LocalContentColor.current.copy(alpha = 0.6f),
+        color = LocalContentColor.current.copy(alpha = 0.72f),
         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
     )
 }
@@ -249,7 +249,7 @@ private fun CheckRow(
                 Text(
                     text = detail,
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.6f),
+                    color = LocalContentColor.current.copy(alpha = 0.72f),
                     modifier = Modifier.padding(top = 1.dp),
                 )
             }

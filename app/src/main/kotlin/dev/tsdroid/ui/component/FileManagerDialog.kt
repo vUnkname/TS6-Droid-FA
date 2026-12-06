@@ -648,7 +648,7 @@ private fun FileEntryRow(
                         .filter { it.isNotEmpty() }
                         .joinToString("  ·  "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = content.copy(alpha = 0.6f),
+                    color = content.copy(alpha = 0.72f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 1.dp),
@@ -685,7 +685,7 @@ private fun FileEntryRow(
             Icon(
                 imageVector = Solar.Forward,
                 contentDescription = null,
-                tint = content.copy(alpha = 0.35f),
+                tint = content.copy(alpha = 0.55f),
                 modifier = Modifier
                     .padding(end = 6.dp)
                     .size(IconSize.Small)

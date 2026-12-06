@@ -57,7 +57,7 @@ fun ServerInfoSheet(
                     Text(
                         text = stringResource(R.string.server_platform_version) + ": —",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = LocalContentColor.current.copy(alpha = 0.6f),
+                        color = LocalContentColor.current.copy(alpha = 0.72f),
                     )
                     return@Column
                 }

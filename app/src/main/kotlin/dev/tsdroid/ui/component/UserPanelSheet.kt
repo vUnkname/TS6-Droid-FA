@@ -157,7 +157,7 @@ fun UserPanelSheet(
                     Text(
                         text = stringResource(R.string.user_server_groups_none),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = LocalContentColor.current.copy(alpha = 0.6f),
+                        color = LocalContentColor.current.copy(alpha = 0.72f),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                     )
                 } else {
@@ -302,7 +302,7 @@ private fun GroupRow(name: String, id: Long?) {
             Text(
                 text = "#$id",
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.5f),
+                color = LocalContentColor.current.copy(alpha = 0.72f),
             )
         }
     }
@@ -440,7 +440,7 @@ internal fun SheetInfoRow(label: String, value: String, valueMaxLines: Int = 2) 
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = LocalContentColor.current.copy(alpha = 0.6f),
+            color = LocalContentColor.current.copy(alpha = 0.72f),
             textAlign = TextAlign.End,
             maxLines = valueMaxLines,
             overflow = TextOverflow.Ellipsis,

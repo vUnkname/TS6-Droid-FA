@@ -170,7 +170,7 @@ fun MessageBubble(
             Text(
                 text = message.sender,
                 style = MaterialTheme.typography.labelMedium,
-                color = panelContent.copy(alpha = 0.6f),
+                color = panelContent.copy(alpha = 0.72f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -183,7 +183,7 @@ fun MessageBubble(
                 .widthIn(max = BubbleMaxWidth)
                 .clip(shape)
                 .then(
-                    if (isMe) Modifier.background(g.fill)
+                    if (isMe) Modifier.background(g.fillSolid)
                     else Modifier.background(g.field).border(0.75.dp, g.fieldOutline, shape)
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -377,7 +377,7 @@ private fun FileAttachmentCard(
                 else
                     stringResource(R.string.file_attachment_info, formatFileSize(context, attachment.fileSize)),
                 style = MaterialTheme.typography.labelSmall,
-                color = LocalContentColor.current.copy(alpha = 0.65f),
+                color = LocalContentColor.current.copy(alpha = 0.72f),
             )
             when (downloadState) {
                 is DownloadState.Idle -> {
@@ -393,7 +393,7 @@ private fun FileAttachmentCard(
                     Text(
                         text = stringResource(R.string.downloading),
                         style = MaterialTheme.typography.labelSmall,
-                        color = LocalContentColor.current.copy(alpha = 0.65f),
+                        color = LocalContentColor.current.copy(alpha = 0.72f),
                     )
                 }
                 is DownloadState.Done -> {

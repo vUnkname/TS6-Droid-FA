@@ -798,7 +798,7 @@ private fun RunningSessionPill(
                 modifier = Modifier
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(Glisse.colors.on),
+                    .background(Glisse.colors.positive),
             )
             Spacer(Modifier.width(8.dp))
             Text(

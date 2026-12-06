@@ -43,7 +43,7 @@ const val AWAY_MESSAGE_MAX_LENGTH = 100
 /** Colour of one status: green online, amber away, red do-not-disturb — the palette's own. */
 @Composable
 fun awayStatusColor(status: AwayStatus): Color = when (status) {
-    AwayStatus.ONLINE -> Glisse.colors.on
+    AwayStatus.ONLINE -> Glisse.colors.positive
     AwayStatus.AWAY -> Glisse.colors.warning
     AwayStatus.DND -> Glisse.colors.destructive
 }
@@ -86,7 +86,7 @@ fun AwayStatusSheet(
         Text(
             text = stringResource(R.string.away_status_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.6f),
+            color = LocalContentColor.current.copy(alpha = 0.72f),
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
         )
 
@@ -151,7 +151,7 @@ private fun StatusRow(entry: AwayStatus, selected: Boolean, onClick: () -> Unit)
             Text(
                 text = stringResource(entry.descriptionRes()),
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.6f),
+                color = LocalContentColor.current.copy(alpha = 0.72f),
                 modifier = Modifier.padding(top = 1.dp),
             )
         }

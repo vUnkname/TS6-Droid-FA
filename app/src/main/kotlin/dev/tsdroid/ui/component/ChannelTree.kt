@@ -220,7 +220,7 @@ private fun ChannelRow(
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.fillMaxWidth(),
-                        color = content.copy(alpha = 0.6f),
+                        color = content.copy(alpha = 0.72f),
                     )
                 }
             }
@@ -273,7 +273,7 @@ private fun ChannelRow(
                     Solar.WhisperBold,
                     contentDescription = stringResource(R.string.whisper_channel_target),
                     modifier = Modifier.size(IconSize.Small),
-                    tint = g.on,
+                    tint = g.positive,
                 )
             }
             // A protected channel needs its password before the server accepts a
@@ -284,7 +284,7 @@ private fun ChannelRow(
                     Solar.Lock,
                     contentDescription = stringResource(R.string.channel_password_required),
                     modifier = Modifier.size(IconSize.Small),
-                    tint = content.copy(alpha = 0.6f),
+                    tint = content.copy(alpha = 0.72f),
                 )
             }
             if (userCount > 0) {

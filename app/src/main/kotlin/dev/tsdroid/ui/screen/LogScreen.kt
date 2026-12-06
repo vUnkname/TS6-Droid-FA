@@ -157,7 +157,7 @@ fun LogViewerDialog(onDismiss: () -> Unit) {
                                 Text(
                                     text = stringResource(R.string.diag_log_loading),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = LocalContentColor.current.copy(alpha = 0.62f),
+                                    color = LocalContentColor.current.copy(alpha = 0.72f),
                                 )
                             }
                             AppLog.lines.isEmpty() -> GlassEmptyState(

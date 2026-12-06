@@ -483,7 +483,7 @@ fun SettingsPage(
                     Icon(
                         imageVector = Solar.ChevronDown,
                         contentDescription = null,
-                        tint = LocalContentColor.current.copy(alpha = 0.35f),
+                        tint = LocalContentColor.current.copy(alpha = 0.55f),
                         modifier = Modifier
                             .size(IconSize.Small)
                             .rotate(chevronTurn),
@@ -546,7 +546,7 @@ fun SettingsPage(
         Text(
             text = "TS6 Droid v$versionName",
             style = MaterialTheme.typography.bodySmall,
-            color = LocalContentColor.current.copy(alpha = 0.55f),
+            color = LocalContentColor.current.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -1104,7 +1104,7 @@ private fun UpdateCheckRow(context: Context, wallpaper: ImageBitmap?) {
                 { StatusText(updateError!!, g.destructive) }
             }
             isLatestVersion -> {
-                { StatusText(stringResource(R.string.update_already_latest), LocalContentColor.current.copy(alpha = 0.6f)) }
+                { StatusText(stringResource(R.string.update_already_latest), LocalContentColor.current.copy(alpha = 0.72f)) }
             }
             else -> null
         },

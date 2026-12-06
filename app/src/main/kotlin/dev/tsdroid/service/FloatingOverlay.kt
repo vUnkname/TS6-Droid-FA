@@ -759,7 +759,7 @@ private fun StatusDot(connected: Boolean) {
         modifier = Modifier
             .size(8.dp)
             .background(
-                color = if (connected) g.on else g.destructive,
+                color = if (connected) g.positive else g.destructive,
                 shape = CircleShape,
             ),
     )

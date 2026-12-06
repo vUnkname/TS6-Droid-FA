@@ -109,7 +109,7 @@ fun UserItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                color = if (user.isAway) content.copy(alpha = 0.6f) else content,
+                color = if (user.isAway) content.copy(alpha = 0.72f) else content,
             )
 
             // Detail status icons at the end of the row, all in the small icon size.
@@ -142,7 +142,7 @@ fun UserItem(
                         if (isWhisperTarget) R.string.whisper_remove_target else R.string.whisper_add_target,
                     ),
                     variant = GlassButtonVariant.Plain,
-                    tint = if (isWhisperTarget) g.on else content.copy(alpha = 0.45f),
+                    tint = if (isWhisperTarget) g.positive else content.copy(alpha = 0.6f),
                 )
             }
 
@@ -153,7 +153,7 @@ fun UserItem(
                     icon = if (isLocallyMuted) Solar.SpeakerOffBold else Solar.SpeakerOff,
                     contentDescription = stringResource(if (isLocallyMuted) R.string.unmute_user else R.string.mute_user),
                     variant = GlassButtonVariant.Plain,
-                    tint = if (isLocallyMuted) g.warning else content.copy(alpha = 0.45f),
+                    tint = if (isLocallyMuted) g.warning else content.copy(alpha = 0.6f),
                 )
             } else if (isLocallyMuted) {
                 Spacer(Modifier.width(6.dp))
@@ -201,7 +201,7 @@ private fun AvatarWithRing(
     val ringColor = when {
         isRecording -> g.destructive
         isTalking && isWhisperTalking -> g.warning
-        isTalking -> g.on
+        isTalking -> g.positive
         else -> Color.Transparent
     }
     // A whisper ring is dashed as well as amber, so it still reads as different without colour.
@@ -254,7 +254,7 @@ private fun AvatarWithRing(
             ) {
                 Text(
                     text = letter,
-                    color = Color.White,
+                    color = BadgeColors.glyphOn(bgColor),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -289,7 +289,7 @@ private fun AvatarBadge(icon: androidx.compose.ui.graphics.vector.ImageVector, c
     Icon(
         icon,
         contentDescription = null,
-        tint = Color.White,
+        tint = BadgeColors.glyphOn(color),
         modifier = modifier
             .size(IconSize.Small)
             .background(color, CircleShape)
