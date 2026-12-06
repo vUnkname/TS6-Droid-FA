@@ -120,7 +120,8 @@ fun GlassNoticeHost() {
 
     val visible = shown ?: return
     val dark = isSystemInDarkTheme()
-    val shape = RoundedCornerShape(percent = 50)
+    // A capsule on one line; a fixed radius keeps two-line notices from turning into an oval.
+    val shape = RoundedCornerShape(24.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
