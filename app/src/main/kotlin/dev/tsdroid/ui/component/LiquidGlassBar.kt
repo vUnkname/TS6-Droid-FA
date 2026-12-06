@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.theme.Glisse
 import dev.tsdroid.ui.theme.GlisseMotion
+import dev.tsdroid.ui.theme.LocalGlassAccessibility
 
 /**
  * One entry of [LiquidGlassNavBar].
@@ -344,6 +345,13 @@ private fun LiquidGlassSurface(
     content: @Composable BoxScope.(contentColor: Color) -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
+    // Reduce transparency / increased contrast: the pane is drawn solid, whatever is behind it.
+    val accessibility = LocalGlassAccessibility.current
+    val opaque = accessibility.opaque && backgroundColor != Color.Transparent
+    val solidColor = when {
+        material == GlassMaterial.Content -> MaterialTheme.colorScheme.surface
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
 
     // Where this pane sits inside the root: the offset the backdrop is positioned from. Only ever
     // read in the draw phase below, so scrolling — which changes it every frame — redraws the pane
@@ -357,7 +365,7 @@ private fun LiquidGlassSurface(
     val frosted = rememberFrostedWallpaper(wallpaper, rootSize)
     // Whether anything is painted behind this pane at all. The blurred copy may still be building;
     // until it arrives the pane simply stays transparent over the wallpaper the background paints.
-    val hasBackdrop = wallpaper != null
+    val hasBackdrop = wallpaper != null && !opaque
 
     // The glass tint over the blurred backdrop (Glisse's `--lg-glass`): white in light, a dark smoke
     // in dark — a white veil in dark mode is what turned every pane milky grey. Skipped for a pane
@@ -414,7 +422,9 @@ private fun LiquidGlassSurface(
             .drawWithContent {
                 val image = frosted?.image
                 val root = rootSize
-                if (image != null && root.width > 0 && root.height > 0) {
+                if (opaque) {
+                    drawRect(color = solidColor)
+                } else if (image != null && root.width > 0 && root.height > 0) {
                     // The blurred copy is the whole wallpaper as the background lays it out, at half
                     // size, so drawing it over the root puts it exactly behind the pane.
                     clipRect(left = 0f, top = 0f, right = size.width, bottom = size.height) {
@@ -481,8 +491,13 @@ private fun LiquidGlassSurface(
             modifier = Modifier
                 .matchParentSize()
                 .border(
-                    width = 0.75.dp,
-                    brush = if (isContent) {
+                    width = if (accessibility.increaseContrast) 1.dp else 0.75.dp,
+                    brush = if (accessibility.increaseContrast) {
+                        // A defined, contrasting edge instead of a hint of one.
+                        SolidColor(Glisse.colors.edge)
+                    } else if (opaque) {
+                        SolidColor(Glisse.colors.edge)
+                    } else if (isContent) {
                         // A plain hairline: content does not catch the light the way glass does.
                         SolidColor(if (lightBackdrop) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.09f))
                     } else if (lightBackdrop) {

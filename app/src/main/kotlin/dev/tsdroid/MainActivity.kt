@@ -68,10 +68,13 @@ class MainActivity : ComponentActivity() {
             val animeBackground by settingsStore.animeBackground
                 .collectAsStateWithLifecycle(initialValue = null)
 
+            val reduceTransparency by settingsStore.reduceTransparency
+                .collectAsStateWithLifecycle(initialValue = false)
+
             var showSplash by remember { mutableStateOf(true) }
             val seedColor = AnimeWallpaperState.dominantColor.value
 
-            TsDroidTheme(seedColor = if (showSplash) null else seedColor) {
+            TsDroidTheme(seedColor = if (showSplash) null else seedColor, reduceTransparency = reduceTransparency) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         val anime = animeBackground

@@ -129,6 +129,7 @@ fun SettingsPage(
     val enableFloatingWindow by settingsStore.enableFloatingWindow.collectAsStateWithLifecycle(initialValue = true)
     // Stays false: v2.1.5 turned the anime background off by default.
     val animeBackground by settingsStore.animeBackground.collectAsStateWithLifecycle(initialValue = false)
+    val reduceTransparency by settingsStore.reduceTransparency.collectAsStateWithLifecycle(initialValue = false)
     val noiseSuppression by settingsStore.noiseSuppression.collectAsStateWithLifecycle(initialValue = true)
     val audioGain by settingsStore.audioGain.collectAsStateWithLifecycle(initialValue = 1.0f)
     val micGain by settingsStore.micGain.collectAsStateWithLifecycle(initialValue = 1.0f)
@@ -287,6 +288,14 @@ fun SettingsPage(
                 iconColor = BadgeColors.Pink,
                 checked = animeBackground,
                 onCheckedChange = { scope.launch { settingsStore.setAnimeBackground(it) } },
+            )
+            GlassSwitchRow(
+                title = stringResource(R.string.reduce_transparency),
+                subtitle = stringResource(R.string.reduce_transparency_desc),
+                icon = Solar.Layers,
+                iconColor = BadgeColors.Blue,
+                checked = reduceTransparency,
+                onCheckedChange = { scope.launch { settingsStore.setReduceTransparency(it) } },
             )
         }
 

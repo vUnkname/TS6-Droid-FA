@@ -314,4 +314,6 @@
     <string name="away_status_change">تغییر وضعیت</string>
     <string name="show_password">نمایش رمز عبور</string>
     <string name="hide_password">پنهان کردن رمز عبور</string>
+    <string name="reduce_transparency">کاهش شفافیت</string>
+    <string name="reduce_transparency_desc">سطح‌های یکدست به‌جای شیشه‌ی نیمه‌شفاف</string>
 </resources>

@@ -12,6 +12,10 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import android.app.UiModeManager
+import android.os.Build
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -125,6 +129,47 @@ val GlisseDark = GlisseColors(
 )
 
 val LocalGlisseColors = staticCompositionLocalOf { GlisseLight }
+
+/**
+ * The accessibility states glass has to answer (Apple: "Reduce Transparency gets an opaque
+ * fallback, Increase Contrast gets stronger fills and borders").
+ */
+@Immutable
+data class GlassAccessibility(
+    /** The app's own "Reduce transparency" setting. */
+    val reduceTransparency: Boolean = false,
+    /** Android 14's system contrast set above standard. */
+    val increaseContrast: Boolean = false,
+) {
+    /** Surfaces are drawn solid instead of frosted. */
+    val opaque: Boolean get() = reduceTransparency || increaseContrast
+}
+
+val LocalGlassAccessibility = staticCompositionLocalOf { GlassAccessibility() }
+
+/** Whether the system contrast setting (Android 14+) is above standard. */
+@Composable
+private fun rememberSystemHighContrast(): Boolean {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val uiModeManager = context.getSystemService(UiModeManager::class.java)
+            (uiModeManager?.contrast ?: 0f) > 0f
+        } else {
+            false
+        }
+    }
+}
+
+/** Secondary text, hairlines and outlines made stronger for increased contrast. */
+private fun GlisseColors.withIncreasedContrast(): GlisseColors = copy(
+    muted = muted.copy(alpha = 0.82f),
+    separator = separator.copy(alpha = (separator.alpha * 2f).coerceAtMost(1f)),
+    fieldOutline = if (isDark) Color.White.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.3f),
+    edge = if (isDark) Color.White.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.3f),
+    off = off.copy(alpha = (off.alpha * 2f).coerceAtMost(1f)),
+)
 
 /** Shorthand for the current [GlisseColors]: `Glisse.colors.fill`. */
 object Glisse {
@@ -284,12 +329,18 @@ private fun materialScheme(g: GlisseColors) = if (g.isDark) {
 fun TsDroidTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     @Suppress("UNUSED_PARAMETER") seedColor: Color? = null,
+    reduceTransparency: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val glisse = if (darkTheme) GlisseDark else GlisseLight
+    val accessibility = GlassAccessibility(
+        reduceTransparency = reduceTransparency,
+        increaseContrast = rememberSystemHighContrast(),
+    )
+    val baseColors = if (darkTheme) GlisseDark else GlisseLight
+    val glisse = if (accessibility.increaseContrast) baseColors.withIncreasedContrast() else baseColors
     val language = LocalConfiguration.current.locales[0]?.language
     val typography = if (language in ArabicScriptLanguages) ArabicScriptTypography else LatinTypography
-    CompositionLocalProvider(LocalGlisseColors provides glisse) {
+    CompositionLocalProvider(LocalGlisseColors provides glisse, LocalGlassAccessibility provides accessibility) {
         MaterialTheme(
             colorScheme = materialScheme(glisse),
             typography = typography,

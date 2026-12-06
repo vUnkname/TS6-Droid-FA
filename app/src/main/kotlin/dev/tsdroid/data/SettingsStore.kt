@@ -20,6 +20,7 @@ private val KEY_AUTO_LOAD_IMAGES = booleanPreferencesKey("auto_load_images")
 private val KEY_LANGUAGE = stringPreferencesKey("language")
 private val KEY_ENABLE_FLOATING_WINDOW = booleanPreferencesKey("enable_floating_window")
 private val KEY_ANIME_BACKGROUND = booleanPreferencesKey("anime_background")
+private val KEY_REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
 private val KEY_NOISE_SUPPRESSION = booleanPreferencesKey("noise_suppression")
 // Legacy key (this fork stored a plain PTT boolean before microphone modes
 // existed); kept only so pre-2.3 installs migrate to KEY_MIC_MODE.
@@ -84,6 +85,17 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAnimeBackground(enabled: Boolean) {
         context.settingsDataStore.edit { it[KEY_ANIME_BACKGROUND] = enabled }
+    }
+
+    /**
+     * Solid surfaces instead of frosted glass. Android has no system "Reduce transparency" switch
+     * (iOS does), so the app offers its own.
+     */
+    val reduceTransparency: Flow<Boolean> = context.settingsDataStore.data
+        .map { it[KEY_REDUCE_TRANSPARENCY] ?: false }
+
+    suspend fun setReduceTransparency(enabled: Boolean) {
+        context.settingsDataStore.edit { it[KEY_REDUCE_TRANSPARENCY] = enabled }
     }
 
     val noiseSuppression: Flow<Boolean> = context.settingsDataStore.data
