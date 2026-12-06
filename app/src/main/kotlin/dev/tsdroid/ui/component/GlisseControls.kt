@@ -102,6 +102,14 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.positionChange
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.lerp
 import kotlin.math.roundToInt
 
 // The app's Liquid Glass controls, after Glisse (https://glisse.kelvinzhang.ca): every control is
@@ -134,9 +142,6 @@ private fun controlFill(pressed: Boolean): Color {
         if (pressed) g.fieldActive else g.field
     }
 }
-
-/** How much glass grows under the finger. */
-private const val PRESSED_SCALE = 1.04f
 
 /** How far a plain button dims under the finger. */
 private const val PRESSED_PLAIN_ALPHA = 0.45f
@@ -189,19 +194,15 @@ fun GlassButton(
     tint: Color? = null,
 ) {
     val g = Glisse.colors
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    // Feedback lives on the press itself, the moment the finger lands: glass lights up and grows a
-    // little, as Glisse's and iOS 26's glass does; a plain (label-only) button dims instead, as iOS
-    // plain buttons do. Critically damped: nothing was thrown, so nothing should wobble.
-    val pressedNow = pressed && enabled && !loading
-    val scale by animateFloatAsState(
-        targetValue = if (pressedNow && variant != GlassButtonVariant.Plain) PRESSED_SCALE else 1f,
-        animationSpec = GlisseMotion.press(),
-        label = "glassButtonScale",
-    )
+    val press = rememberGlassPress()
+    val reduceMotion = dev.tsdroid.ui.theme.rememberReduceMotion()
+    val active = enabled && !loading
+    // Feedback lives on the press itself, the moment the finger lands: glass lights up under the
+    // finger, grows and is pulled after a drag (see [glassPressGestures]); a plain (label-only)
+    // button dims instead, as iOS plain buttons do.
+    val pressed = press.pressed && active
     val pressDim by animateFloatAsState(
-        targetValue = if (pressedNow && variant == GlassButtonVariant.Plain) PRESSED_PLAIN_ALPHA else 1f,
+        targetValue = if (pressed && variant == GlassButtonVariant.Plain) PRESSED_PLAIN_ALPHA else 1f,
         animationSpec = GlisseMotion.press(),
         label = "glassButtonDim",
     )
@@ -212,7 +213,8 @@ fun GlassButton(
     // to a destructive action): it is neutral glass with a red label.
     val (fill, contentColor) = when {
         destructive && variant != GlassButtonVariant.Plain -> controlFill(pressed) to g.destructive
-        variant == GlassButtonVariant.Filled -> (tint ?: g.fillSolid) to Color.White
+        // Pressed, a filled button darkens: 85% of its fill mixed with black (styles.css .lg-button).
+        variant == GlassButtonVariant.Filled -> (tint ?: g.fillSolid).let { if (pressed) lerp(it, Color.Black, 0.15f) else it } to Color.White
         variant == GlassButtonVariant.Plain -> Color.Transparent to (if (destructive) g.destructive else tint ?: g.fill)
         else -> controlFill(pressed) to (tint ?: g.foreground)
     }
@@ -221,14 +223,27 @@ fun GlassButton(
         // Every button keeps its look but gets at least the 48dp touch area (Apple: 44pt; Material:
         // 48dp), small text buttons and 40dp circles included.
         .minimumInteractiveComponentSize()
-        .scale(scale)
-        .alpha((if (enabled) 1f else 0.4f) * pressDim)
+        .semantics {
+            role = Role.Button
+            onClick(label = contentDescription) { if (active) onClick(); active }
+            if (!active) disabled()
+        }
+        .focusable(enabled = active)
+        .onKeyEvent { event ->
+            val key = event.key
+            if (active && event.type == KeyEventType.KeyUp && (key == Key.Enter || key == Key.NumPadEnter || key == Key.Spacebar || key == Key.DirectionCenter)) {
+                onClick(); true
+            } else false
+        }
         // An icon-only circle keeps its exact size; a labelled button grows taller with the system
         // text size instead of clipping its label (Apple: scale layout with Dynamic Type).
         .let {
             if (iconOnly) it.size(size.height)
             else it.heightIn(min = size.height).defaultMinSize(minWidth = size.height)
         }
+        .glassPressGestures(press, active, reduceMotion, onClick)
+        .then(if (variant == GlassButtonVariant.Plain) Modifier else Modifier.glassPressTransform(press))
+        .alpha((if (enabled) 1f else 0.4f) * pressDim)
     val surfaced = when (variant) {
         GlassButtonVariant.Plain -> base.clip(shape)
         else -> base.fieldGlass(
@@ -236,19 +251,11 @@ fun GlassButton(
             outline = if (variant == GlassButtonVariant.Glass || destructive) g.fieldOutline else Color.White.copy(alpha = 0.18f),
             rim = if (g.isDark) 0.10f else 0.45f,
             shape = shape,
-        )
+        ).glassPressGlow(press)
     }
 
     Row(
         modifier = surfaced
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled && !loading,
-                role = Role.Button,
-                onClickLabel = contentDescription,
-                onClick = onClick,
-            )
             .padding(horizontal = if (iconOnly) 0.dp else size.padding, vertical = if (iconOnly) 0.dp else 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
