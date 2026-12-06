@@ -103,6 +103,8 @@ import dev.tsdroid.ui.component.LiquidGlassNavItem
 import dev.tsdroid.ui.component.rememberGlassBackdrop
 import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Haptic
+import dev.tsdroid.ui.theme.rememberHaptics
 import dev.tsdroid.ui.theme.Glisse
 import dev.tsdroid.viewmodel.ConnectionViewModel
 import dev.tslib.ConnectionState
@@ -160,6 +162,13 @@ fun ConnectionScreen(
     val scope = rememberCoroutineScope()
 
     val isConnecting = connectionState == ConnectionState.CONNECTING
+    val haptics = rememberHaptics()
+    // A connect the person asked for ends in a felt result: a confirm as the server screen opens,
+    // a reject with the error below. Silent resumes and auto-reconnects stay silent.
+    val onConnectedByHand = {
+        haptics.perform(Haptic.Confirm)
+        onConnected()
+    }
     val context = LocalContext.current
     val settingsStore = remember { dev.tsdroid.data.SettingsStore(context) }
     val animeBackground by settingsStore.animeBackground
@@ -217,6 +226,7 @@ fun ConnectionScreen(
 
     LaunchedEffect(error) {
         error?.let {
+            haptics.perform(Haptic.Reject)
             snackbarHostState.showSnackbar(it)
             viewModel.clearError()
         }
@@ -309,7 +319,7 @@ fun ConnectionScreen(
                                     icon = if (bookmark.iconId != 0L) bookmarkIcons[bookmark.iconId] else null,
                                     connectEnabled = !isConnecting,
                                     wallpaper = backdrop,
-                                    onConnect = { viewModel.connectBookmark(bookmark, onConnected) },
+                                    onConnect = { viewModel.connectBookmark(bookmark, onConnectedByHand) },
                                     onMore = { right, bottom ->
                                         // The menu itself is drawn at the root of this screen, further
                                         // down: a DropdownMenu lives in its own window, where there is
@@ -449,7 +459,7 @@ fun ConnectionScreen(
                 },
                 onConnect = {
                     showBottomSheet = false
-                    viewModel.connect(onConnected)
+                    viewModel.connect(onConnectedByHand)
                 },
                 onSaveBookmark = {
                     viewModel.saveBookmark()

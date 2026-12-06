@@ -112,6 +112,8 @@ import dev.tsdroid.ui.component.parseSpacer
 import dev.tsdroid.ui.component.rememberGlassBackdrop
 import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.icon.Solar
+import dev.tsdroid.ui.theme.Haptic
+import dev.tsdroid.ui.theme.rememberHaptics
 import dev.tsdroid.ui.theme.Glisse
 import dev.tsdroid.ui.theme.GlisseMotion
 import dev.tsdroid.viewmodel.ChatMessage
@@ -1261,16 +1263,21 @@ private fun HoldToTalkButton(onPressChange: (Boolean) -> Unit) {
     // `pointerInput(Unit)` keeps the lambda it was created with, so the newest
     // callback has to be read through this reference on every press.
     val latest by rememberUpdatedState(onPressChange)
+    val haptics = rememberHaptics()
     MainMicCircle(
         active = isPressed,
         contentDescription = stringResource(R.string.push_to_talk),
         modifier = Modifier.pointerInput(Unit) {
             detectTapGestures(
                 onPress = {
+                    // The microphone opening and closing is the one moment here worth feeling:
+                    // the buzz lands on the same frame as the fill, so you know you are live.
                     isPressed = true
+                    haptics.perform(Haptic.GestureStart)
                     latest(true)
                     tryAwaitRelease()
                     latest(false)
+                    haptics.perform(Haptic.GestureEnd)
                     isPressed = false
                 },
             )
@@ -1300,6 +1307,7 @@ private fun WhisperHoldMic(
     // callbacks have to be read through these references on every press.
     val latestHold by rememberUpdatedState(onHold)
     val latestRelease by rememberUpdatedState(onRelease)
+    val haptics = rememberHaptics()
 
     Box(
         modifier = Modifier
@@ -1310,9 +1318,11 @@ private fun WhisperHoldMic(
                 detectTapGestures(
                     onPress = {
                         pressed = true
+                        if (enabled) haptics.perform(Haptic.GestureStart)
                         latestHold()
                         tryAwaitRelease()
                         latestRelease()
+                        if (enabled) haptics.perform(Haptic.GestureEnd)
                         pressed = false
                     },
                 )

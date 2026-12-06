@@ -84,6 +84,8 @@ import dev.tsdroid.ui.icon.IconSize
 import dev.tsdroid.ui.icon.Solar
 import dev.tsdroid.ui.theme.Glisse
 import dev.tsdroid.ui.theme.GlisseMotion
+import dev.tsdroid.ui.theme.Haptic
+import dev.tsdroid.ui.theme.rememberHaptics
 import dev.tsdroid.han.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -296,6 +298,7 @@ fun GlassSwitch(
     )
     val track by animateColorAsState(if (checked) g.on else g.off, label = "switchTrack")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val haptics = rememberHaptics()
 
     Box(
         modifier = modifier
@@ -311,7 +314,10 @@ fun GlassSwitch(
                         indication = null,
                         enabled = enabled,
                         role = Role.Switch,
-                        onValueChange = onCheckedChange,
+                        onValueChange = { on ->
+                            haptics.perform(if (on) Haptic.ToggleOn else Haptic.ToggleOff)
+                            onCheckedChange(on)
+                        },
                     )
                 } else Modifier
             ),
@@ -349,6 +355,7 @@ fun GlassSlider(
     val currentOnChange by rememberUpdatedState(onValueChange)
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
     var dragging by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
     val thumbWidth = 38.dp
     val thumbHeight = 24.dp
     val thumbScale by animateFloatAsState(
@@ -363,6 +370,14 @@ fun GlassSlider(
         val span = valueRange.endInclusive - valueRange.start
         val stepSize = span / (steps + 1)
         return valueRange.start + ((clamped - valueRange.start) / stepSize).roundToInt() * stepSize
+    }
+
+    // A stepped slider ticks as the thumb lands on each stop, like a detent; a continuous one is
+    // silent (a tick on every pixel would be noise, not information).
+    fun emit(next: Float) {
+        if (next == currentValue) return
+        if (steps > 0) haptics.perform(Haptic.Tick)
+        currentOnChange(next)
     }
 
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
@@ -394,7 +409,7 @@ fun GlassSlider(
             Modifier
                 .pointerInput(valueRange, steps, rtl, widthPx) {
                     detectTapGestures(onTap = { offset ->
-                        currentOnChange(valueAt(offset.x))
+                        emit(valueAt(offset.x))
                         currentOnFinished?.invoke()
                     })
                 }
@@ -404,7 +419,7 @@ fun GlassSlider(
                         onDragStart = { offset ->
                             dragging = true
                             x = offset.x
-                            currentOnChange(valueAt(x))
+                            emit(valueAt(x))
                         },
                         onDragEnd = {
                             dragging = false
@@ -417,8 +432,7 @@ fun GlassSlider(
                         onHorizontalDrag = { change, delta ->
                             change.consume()
                             x += delta
-                            val next = valueAt(x)
-                            if (next != currentValue) currentOnChange(next)
+                            emit(valueAt(x))
                         },
                     )
                 }
@@ -474,6 +488,7 @@ fun GlassSegmentedControl(
 ) {
     if (options.isEmpty()) return
     val g = Glisse.colors
+    val haptics = rememberHaptics()
     val inset = 3.dp
     BoxWithConstraints(
         modifier = modifier
@@ -517,7 +532,10 @@ fun GlassSegmentedControl(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             role = Role.Tab,
-                            onClick = { onSelect(index) },
+                            onClick = {
+                                if (index != selectedIndex) haptics.perform(Haptic.Tick)
+                                onSelect(index)
+                            },
                         )
                         .padding(horizontal = 6.dp),
                     contentAlignment = Alignment.Center,
@@ -811,6 +829,7 @@ fun GlassSwitchRow(
     subtitle: String? = null,
     enabled: Boolean = true,
 ) {
+    val haptics = rememberHaptics()
     GlassRow(
         title = title,
         icon = icon,
@@ -820,7 +839,10 @@ fun GlassSwitchRow(
             value = checked,
             enabled = enabled,
             role = Role.Switch,
-            onValueChange = onCheckedChange,
+            onValueChange = { on ->
+                haptics.perform(if (on) Haptic.ToggleOn else Haptic.ToggleOff)
+                onCheckedChange(on)
+            },
         ),
         trailing = { GlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled) },
     )
