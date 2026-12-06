@@ -12,6 +12,8 @@ This edition restyles the whole interface after **[Glisse](https://glisse.kelvin
 
 All icons come from the **[Solar icon set](https://www.figma.com/community/file/1166831539721848736)** by 480 Design (CC BY 4.0, also on [Iconify](https://icon-sets.iconify.design/solar/)). They are turned into Compose vectors by [`tools/solar2kt.py`](tools/solar2kt.py) and used in three fixed sizes only, so every icon in the app lines up.
 
+Design and motion follow Apple's own rules, as collected in two design skills: **[apple-design](https://github.com/emilkowalski/skills/blob/main/skills/apple-design/SKILL.md)** by Emil Kowalski (fluid, interruptible motion from WWDC's *Designing Fluid Interfaces*: springs, velocity hand-off, momentum projection, rubber-banding, materials and typography) and **[apple-design-skill](https://github.com/dickwu/apple-design-skill)** by dickwu (a review method built on Apple's Human Interface Guidelines: the two-layer Liquid Glass model, accessibility, colour and writing). Liquid Glass is kept for the floating controls, content gets a calmer material, and every surface answers reduced motion, reduced transparency and higher contrast.
+
 The glass kit lives in [`ui/component/GlisseControls.kt`](app/src/main/kotlin/dev/tsdroid/ui/component/GlisseControls.kt), [`GlassDialog.kt`](app/src/main/kotlin/dev/tsdroid/ui/component/GlassDialog.kt) and [`ui/theme/Theme.kt`](app/src/main/kotlin/dev/tsdroid/ui/theme/Theme.kt); the icons in [`ui/icon/SolarIcons.kt`](app/src/main/kotlin/dev/tsdroid/ui/icon/SolarIcons.kt). See the [v2.2.0-Han changelog](#v220-han-2026-12-05) for everything that changed.
 
 ---
@@ -63,6 +65,20 @@ The glass kit lives in [`ui/component/GlisseControls.kt`](app/src/main/kotlin/de
 ---
 
 ## Changelog
+
+### Unreleased
+
+**Design and motion aligned with Apple's guidelines**
+
+Everything below follows the two Apple design skills credited [above](#liquid-glass-redesign), on top of the Glisse look.
+
+- **Sheets and dialogs move like Apple's.** They animate in and out instead of appearing in a single frame: sheets slide up from below and leave the way they came, dialogs grow into place and shrink back. A sheet can be caught mid-animation, follows the finger 1:1, resists when pulled up past its place, and on release picks its target from where the flick would come to rest, carrying the finger's speed into the spring. It can now also be pulled down from its scrolling content, not just from the strip above it.
+- **Springs without wobble.** Buttons, switches, the segmented control and the tab bar settle without overshooting after a tap; a little bounce is kept for a sheet that was flicked. All springs come from one set of motion tokens (`ui/theme/Motion.kt`) written in Apple's terms (damping ratio and response).
+- **Two layers.** Liquid Glass stays on what floats over the app (tab bar, toolbar, sheets, dialogs, menus, the add button); the channel list, chat, settings groups and cards get a thicker, quieter material so text reads well on any wallpaper.
+- **Press feedback.** Buttons react the moment a finger lands: glass grows a little, plain buttons dim.
+- **Accessibility.** A new *Reduce transparency* switch (Settings › Appearance) draws every surface solid; Android 14's higher contrast does the same and strengthens edges and secondary text; "Remove animations" turns slides into cross-fades. Small icon buttons get a 48dp touch area, and the password field's show/hide button has a label for screen readers.
+- **Typography.** Letter spacing now depends on size (tighter large titles, slightly looser small text). In Persian it is always 0, so joined letters never come apart, and lines are taller for the script.
+- **Servers tab.** The first tab is called *Servers* (with a server icon) instead of *Home*, after what it holds.
 
 ### v2.2.0-Han (2026-12-05)
 
