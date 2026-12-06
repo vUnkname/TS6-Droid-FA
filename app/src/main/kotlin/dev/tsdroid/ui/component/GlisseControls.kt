@@ -1,5 +1,7 @@
 package dev.tsdroid.ui.component
 
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.stateDescription
@@ -109,6 +111,25 @@ enum class GlassControlSize(val height: Dp, val padding: Dp, val fontSize: TextU
     Large(48.dp, 20.dp, 16.sp),
 }
 
+/**
+ * True inside a dialog or a sheet: the controls there sit on a pane of light glass already, and a
+ * second light translucent layer on top of it washes out (Apple: never stack a light translucent
+ * surface on another). Buttons and fields then use a darker, quieter fill.
+ */
+val LocalOnGlassPanel = compositionLocalOf { false }
+
+/** The fill of a field or glass button: field glass on the page, the dialog-action tint on a pane. */
+@Composable
+@ReadOnlyComposable
+private fun controlFill(pressed: Boolean): Color {
+    val g = Glisse.colors
+    return if (LocalOnGlassPanel.current) {
+        if (pressed) g.dialogAction.copy(alpha = (g.dialogAction.alpha * 1.6f).coerceAtMost(1f)) else g.dialogAction
+    } else {
+        if (pressed) g.fieldActive else g.field
+    }
+}
+
 /** How much glass grows under the finger. */
 private const val PRESSED_SCALE = 1.04f
 
@@ -182,11 +203,13 @@ fun GlassButton(
     val iconOnly = text == null && icon != null
     val shape = CircleShape
 
+    // A destructive action is never the prominent filled button (Apple: don't give the primary role
+    // to a destructive action): it is neutral glass with a red label.
     val (fill, contentColor) = when {
-        destructive && variant != GlassButtonVariant.Plain -> g.destructiveSolid to Color.White
+        destructive && variant != GlassButtonVariant.Plain -> controlFill(pressed) to g.destructive
         variant == GlassButtonVariant.Filled -> (tint ?: g.fillSolid) to Color.White
         variant == GlassButtonVariant.Plain -> Color.Transparent to (if (destructive) g.destructive else tint ?: g.fill)
-        else -> (if (pressed) g.fieldActive else g.field) to (tint ?: g.foreground)
+        else -> controlFill(pressed) to (tint ?: g.foreground)
     }
 
     val base = modifier
@@ -205,7 +228,7 @@ fun GlassButton(
         GlassButtonVariant.Plain -> base.clip(shape)
         else -> base.fieldGlass(
             fill = fill,
-            outline = if (variant == GlassButtonVariant.Glass && !destructive) g.fieldOutline else Color.White.copy(alpha = 0.18f),
+            outline = if (variant == GlassButtonVariant.Glass || destructive) g.fieldOutline else Color.White.copy(alpha = 0.18f),
             rim = if (g.isDark) 0.10f else 0.45f,
             shape = shape,
         )
@@ -626,7 +649,7 @@ fun GlassTextField(
                 .defaultMinSize(minHeight = size.height)
                 .alpha(if (enabled) 1f else 0.5f)
                 .clip(if (singleLine) CircleShape else RoundedCornerShape(20.dp))
-                .background(if (focused) g.fieldActive else g.field)
+                .background(controlFill(pressed = focused))
                 .border(if (focused) 1.25.dp else 0.75.dp, outline, if (singleLine) CircleShape else RoundedCornerShape(20.dp))
                 .padding(start = if (leadingIcon != null) 12.dp else 16.dp, end = if (trailing != null || password) 6.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,

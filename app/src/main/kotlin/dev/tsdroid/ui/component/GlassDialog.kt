@@ -319,7 +319,7 @@ private fun GlassDialogPanel(
             elevation = 24.dp,
             contentPadding = PaddingValues(0.dp),
         ) { contentColor ->
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
+            CompositionLocalProvider(LocalContentColor provides contentColor, LocalOnGlassPanel provides true) {
                 Column(modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 18.dp)) {
                     Text(text = title, style = MaterialTheme.typography.titleMedium)
                     body?.invoke(this)
@@ -658,7 +658,7 @@ private fun GlassBottomSheetPanel(
             elevation = 24.dp,
             contentPadding = PaddingValues(0.dp),
         ) { contentColor ->
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
+            CompositionLocalProvider(LocalContentColor provides contentColor, LocalOnGlassPanel provides true) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
