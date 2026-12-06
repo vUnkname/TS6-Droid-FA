@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateDpAsState
 import dev.tsdroid.ui.component.glassPressGlow
 import dev.tsdroid.ui.component.glassPressGestures
 import dev.tsdroid.ui.component.rememberGlassPress
@@ -744,13 +745,20 @@ private fun ConnectionSheet(
             )
         }
         Spacer(Modifier.height(16.dp))
+        // When the keyboard squeezes the sheet, the fields soften out at an edge that has more
+        // above or below it instead of being cut on a hard line over the buttons (Apple: scroll
+        // edge effect). Nothing fades while everything fits.
+        val fieldsScroll = rememberScrollState()
+        val fadeTop by animateDpAsState(if (fieldsScroll.canScrollBackward) 16.dp else 0.dp, label = "sheetFadeTop")
+        val fadeBottom by animateDpAsState(if (fieldsScroll.canScrollForward) 28.dp else 0.dp, label = "sheetFadeBottom")
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 // fill = false: the sheet wraps its content, and only when the keyboard squeezes it
                 // do the fields start to scroll.
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
+                .scrollEdgeFade(top = fadeTop, bottomFadeStart = fadeBottom)
+                .verticalScroll(fieldsScroll),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             GlassTextField(
