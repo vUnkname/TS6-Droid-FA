@@ -273,15 +273,10 @@ private fun GlassDialogPanel(
                 .padding(horizontal = 28.dp)
                 .widthIn(max = 400.dp)
                 // Materialises rather than just fading: the pane grows into place from a little
-                // smaller and leaves the same way (Apple: "if something disappears one way, we expect
-                // it to emerge from where it came"). With reduced motion it only fades.
-                .graphicsLayer {
-                    val p = progress.value
-                    alpha = p
-                    val scale = if (reduceMotion) 1f else DIALOG_START_SCALE + (1f - DIALOG_START_SCALE) * p
-                    scaleX = scale
-                    scaleY = scale
-                },
+                // smaller and comes into focus, and leaves the same way (Apple: "if something
+                // disappears one way, we expect it to emerge from where it came"; animate blur and
+                // scale together). With reduced motion it only fades.
+                .graphicsLayer { materialize(progress.value, DIALOG_START_SCALE, reduceMotion) },
             wallpaper = wallpaper,
             shape = shape,
             elevation = 24.dp,
