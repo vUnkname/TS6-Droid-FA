@@ -1,6 +1,11 @@
 package dev.tsdroid.ui.component
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import dev.tsdroid.ui.theme.rememberReduceMotion
@@ -10,6 +15,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.AnimationSpec
@@ -411,6 +417,62 @@ private fun GlassBottomSheetPanel(
         }
     }
 
+    // The remembered scroll connection below outlives recompositions: it must call the latest
+    // dismiss callback, not the one from the first frame.
+    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+
+    // Let go: decide from where the flick would come to rest, not from where the finger let go, so a
+    // short quick flick dismisses and a long slow drag that stops does not.
+    suspend fun settle(velocity: Float) {
+        dragging = false
+        val projected = offset + GlisseMotion.project(velocity)
+        if (travel > 0f && projected > travel * DISMISS_FRACTION) {
+            releaseVelocity = velocity.coerceAtLeast(0f)
+            currentOnDismiss()
+            // The owner may refuse to close (a download still running): settle back.
+            withFrameNanos { }
+            if (presence.visible) {
+                releaseVelocity = 0f
+                animateOffset(0f, GlisseMotion.momentum(), velocity)
+            }
+        } else {
+            animateOffset(0f, GlisseMotion.momentum(), velocity)
+        }
+    }
+
+    // Scrolling content inside the sheet (a list, a long form) would otherwise swallow every drag
+    // that starts on it. As on iOS: pulling down on content that is already at its top moves the
+    // sheet, pushing a lowered sheet back up raises it before the content scrolls, and the fling
+    // that ends the gesture belongs to the sheet while the sheet is out of place.
+    val sheetScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y >= 0f || offset <= 0f) return Offset.Zero
+                val consumed = available.y.coerceAtLeast(-offset)
+                offset += consumed
+                fingerOffset = offset
+                return Offset(0f, consumed)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y <= 0f || !presence.visible) return Offset.Zero
+                if (!dragging) {
+                    animation?.cancel()
+                    dragging = true
+                }
+                offset += available.y
+                fingerOffset = offset
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (offset <= 0f && !dragging) return Velocity.Zero
+                settle(available.y)
+                return available
+            }
+        }
+    }
+
     LaunchedEffect(visible, travel) {
         if (travel <= 0f) {
             // Never laid out: there is nothing to animate out of the way.
@@ -508,25 +570,9 @@ private fun GlassBottomSheetPanel(
                         offset = if (fingerOffset >= 0f) fingerOffset
                         else -GlisseMotion.rubberBand(-fingerOffset, travel.coerceAtLeast(1f))
                     },
-                    onDragStopped = { velocity ->
-                        dragging = false
-                        // Decide from where the flick would come to rest, not from where the finger
-                        // let go: a short quick flick dismisses, a long slow drag that stops does not.
-                        val projected = offset + GlisseMotion.project(velocity)
-                        if (travel > 0f && projected > travel * DISMISS_FRACTION) {
-                            releaseVelocity = velocity.coerceAtLeast(0f)
-                            onDismissRequest()
-                            // The owner may refuse to close (a download still running): settle back.
-                            withFrameNanos { }
-                            if (presence.visible) {
-                                releaseVelocity = 0f
-                                animateOffset(0f, GlisseMotion.momentum(), velocity)
-                            }
-                        } else {
-                            animateOffset(0f, GlisseMotion.momentum(), velocity)
-                        }
-                    },
-                ),
+                    onDragStopped = { velocity -> settle(velocity) },
+                )
+                .nestedScroll(sheetScroll),
             wallpaper = wallpaper,
             shape = RoundedCornerShape(34.dp),
             elevation = 24.dp,
