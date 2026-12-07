@@ -66,7 +66,7 @@ The glass kit lives in [`ui/component/GlisseControls.kt`](app/src/main/kotlin/de
 
 ## Changelog
 
-### Unreleased
+### v2.3.0-Han (2026-12-07)
 
 **Design and motion aligned with Apple's guidelines**
 
