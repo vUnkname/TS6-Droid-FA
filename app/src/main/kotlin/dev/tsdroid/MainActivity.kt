@@ -127,6 +127,18 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
+                            // A release the daily check found (see UpdateWatch) is announced here,
+                            // over whatever screen is open.
+                            val pendingUpdate by dev.tsdroid.update.UpdateWatch.pending.collectAsStateWithLifecycle()
+                            pendingUpdate?.let { update ->
+                                CompositionLocalProvider(LocalGlassOverlayHost provides overlayHost) {
+                                    dev.tsdroid.ui.screen.UpdateDialog(
+                                        update = update,
+                                        wallpaper = dev.tsdroid.ui.component.rememberGlassBackdrop(anime),
+                                        onDismiss = { dev.tsdroid.update.UpdateWatch.dismiss(context, update) },
+                                    )
+                                }
+                            }
                             GlassOverlayHost(overlayHost)
                         }
                     }
@@ -148,6 +160,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        TsDroidApp.isAppForeground = true
         // The floating window exists for the time the app is *not* on screen: coming back hides it,
         // and the service brings it back the next time the app goes away. The service decides on its
         // own whether that is wanted (setting, permission, a live connection).
@@ -157,6 +170,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations) return
+        TsDroidApp.isAppForeground = false
         TsConnectionService.instance?.setAppInForeground(false)
     }
 }

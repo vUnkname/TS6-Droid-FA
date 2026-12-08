@@ -352,4 +352,6 @@
     <string name="about_version_format">⁦TS6 Droid⁩ نسخهٔ ⁦%1$s⁩</string>
     <string name="update_downloading_percent">در حال دانلود… %1$d٪</string>
     <string name="a11y_image">تصویر</string>
+    <string name="update_channel">به‌روزرسانی برنامه</string>
+    <string name="update_notification_text">برای دیدن تغییرات و به‌روزرسانی بزنید.</string>
 </resources>

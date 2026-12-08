@@ -16,9 +16,9 @@ class TsDroidApp : Application() {
         const val CHANNEL_ID_CONNECTION = "ts_connection"
         const val CHANNEL_ID_POKE = "ts_poke"
 
-        /** Activities currently started — pokes only notify when none exist. */
-        private var startedActivities = 0
-        val isAppForeground: Boolean get() = startedActivities > 0
+        /** True while the app's (only) activity is started; set by MainActivity. */
+        @Volatile
+        var isAppForeground = false
 
         init {
             System.loadLibrary("tslib_jni")
@@ -74,5 +74,6 @@ class TsDroidApp : Application() {
         }
         super.onCreate()
         preloadLanguage(this)
+        dev.tsdroid.update.UpdateWatch.start(this)
     }
 }

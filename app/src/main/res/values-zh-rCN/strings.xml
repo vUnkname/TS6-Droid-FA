@@ -352,4 +352,6 @@
     <string name="update_downloading_percent">正在下载… %1$d%%</string>
     <string name="accessibility_service_desc">TeamSpeak 6 全局语音控制器</string>
     <string name="a11y_image">图片</string>
+    <string name="update_channel">应用更新</string>
+    <string name="update_notification_text">点按查看更新内容并更新。</string>
 </resources>

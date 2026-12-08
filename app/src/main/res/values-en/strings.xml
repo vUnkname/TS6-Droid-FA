@@ -352,4 +352,6 @@
     <string name="about_version_format">TS6 Droid v%1$s</string>
     <string name="update_downloading_percent">Downloading… %1$d%%</string>
     <string name="a11y_image">Image</string>
+    <string name="update_channel">App updates</string>
+    <string name="update_notification_text">Tap to see what is new and update.</string>
 </resources>
