@@ -72,6 +72,9 @@ private data class GitHubContributor(
     val contributions: Int,
 )
 
+private val REPO = dev.tsdroid.update.UpdateChecker.REPO
+private const val UPSTREAM_REPO = "amirgame197/TS6-Droid-FA"
+
 /** Strips the emoji and arrows some translations lead their titles with; the rows carry icons now. */
 private fun String.withoutLeadingSymbols(): String = replace(Regex("^[^\\p{L}\\p{N}]+"), "")
 
@@ -85,7 +88,11 @@ fun AboutScreen(onBack: () -> Unit) {
     val settingsStore = remember { SettingsStore(context) }
     val animeBackground by settingsStore.animeBackground.collectAsStateWithLifecycle(initialValue = false)
     val backdrop = rememberGlassBackdrop(animeBackground)
-    val repoUrl = "https://github.com/amirgame197/TS6-Droid-FA"
+    // This fork's own repository: its releases are signed with its key, so updates come from here.
+    val repoUrl = "https://github.com/$REPO"
+    fun open(url: String) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
     val versionName = remember {
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
@@ -102,7 +109,7 @@ fun AboutScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             try {
-                val url = URL("https://api.github.com/repos/amirgame197/TS6-Droid-FA/contributors")
+                val url = URL("https://api.github.com/repos/$REPO/contributors")
                 val conn = url.openConnection()
                 conn.connectTimeout = 10000
                 conn.readTimeout = 10000
@@ -170,6 +177,21 @@ fun AboutScreen(onBack: () -> Unit) {
                         )
                     }
 
+                    GlassSection(
+                        title = stringResource(R.string.about_updates_title),
+                        footer = stringResource(R.string.about_updates_footer),
+                        wallpaper = backdrop,
+                    ) {
+                        UpdateCheckRow(backdrop)
+                        GlassRow(
+                            title = stringResource(R.string.about_releases),
+                            subtitle = "$REPO/releases",
+                            icon = Solar.Layers,
+                            iconColor = BadgeColors.Gray,
+                            onClick = { open("$repoUrl/releases") },
+                        )
+                    }
+
                     AboutTextSection(stringResource(R.string.about_credits_title), stringResource(R.string.about_credits_desc), backdrop)
                     AboutTextSection(stringResource(R.string.about_enhancement_title), stringResource(R.string.about_enhancement_desc), backdrop)
                     AboutTextSection(stringResource(R.string.about_license_title), stringResource(R.string.about_license_desc), backdrop)
@@ -181,15 +203,17 @@ fun AboutScreen(onBack: () -> Unit) {
                     ) {
                         GlassRow(
                             title = "GitHub",
-                            subtitle = "amirgame197/TS6-Droid-FA",
+                            subtitle = REPO,
                             icon = Solar.Code,
                             iconColor = BadgeColors.Gray,
-                            onClick = {
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repoUrl)))
-                                } catch (_: Exception) {
-                                }
-                            },
+                            onClick = { open(repoUrl) },
+                        )
+                        GlassRow(
+                            title = stringResource(R.string.about_upstream),
+                            subtitle = UPSTREAM_REPO,
+                            icon = Solar.Link,
+                            iconColor = BadgeColors.Gray,
+                            onClick = { open("https://github.com/$UPSTREAM_REPO") },
                         )
                     }
 

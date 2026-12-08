@@ -354,4 +354,8 @@
     <string name="a11y_image">Image</string>
     <string name="update_channel">App updates</string>
     <string name="update_notification_text">Tap to see what is new and update.</string>
+    <string name="about_updates_title">Updates</string>
+    <string name="about_updates_footer">The app looks for a new version on GitHub when it starts and once a day, and tells you when one is out.</string>
+    <string name="about_releases">All releases</string>
+    <string name="about_upstream">Original project</string>
 </resources>

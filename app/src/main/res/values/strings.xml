@@ -354,4 +354,8 @@
     <string name="a11y_image">Image</string>
     <string name="update_channel">Mises à jour de l’app</string>
     <string name="update_notification_text">Touchez pour voir les nouveautés et mettre à jour.</string>
+    <string name="about_updates_title">Mises à jour</string>
+    <string name="about_updates_footer">L’app cherche une nouvelle version sur GitHub au démarrage puis une fois par jour, et vous prévient quand elle sort.</string>
+    <string name="about_releases">Toutes les versions</string>
+    <string name="about_upstream">Projet d’origine</string>
 </resources>

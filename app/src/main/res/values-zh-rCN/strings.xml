@@ -354,4 +354,8 @@
     <string name="a11y_image">图片</string>
     <string name="update_channel">应用更新</string>
     <string name="update_notification_text">点按查看更新内容并更新。</string>
+    <string name="about_updates_title">更新</string>
+    <string name="about_updates_footer">应用会在启动时以及之后每天一次在 GitHub 上检查新版本，有新版本时会通知你。</string>
+    <string name="about_releases">所有版本</string>
+    <string name="about_upstream">原始项目</string>
 </resources>

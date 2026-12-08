@@ -354,4 +354,8 @@
     <string name="a11y_image">تصویر</string>
     <string name="update_channel">به‌روزرسانی برنامه</string>
     <string name="update_notification_text">برای دیدن تغییرات و به‌روزرسانی بزنید.</string>
+    <string name="about_updates_title">به‌روزرسانی</string>
+    <string name="about_updates_footer">برنامه هنگام باز شدن و سپس روزی یک بار نسخه‌ی جدید را در گیت‌هاب بررسی می‌کند و در صورت انتشار به شما خبر می‌دهد.</string>
+    <string name="about_releases">همه‌ی نسخه‌ها</string>
+    <string name="about_upstream">پروژه‌ی اصلی</string>
 </resources>

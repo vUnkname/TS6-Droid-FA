@@ -28,7 +28,7 @@ object UpdateChecker {
     private const val TAG = "UpdateChecker"
     // Releases of this fork are signed with its own key, so updates must come from here: an APK
     // from another fork would not install over this one.
-    private const val REPO = "vUnkname/TS6-Droid-FA"
+    const val REPO = "vUnkname/TS6-Droid-FA"
     private const val API_URL = "https://api.github.com/repos/$REPO/releases/latest"
 
     suspend fun checkForUpdate(currentVersionName: String): CheckResult = withContext(Dispatchers.IO) {
